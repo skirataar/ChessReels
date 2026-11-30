@@ -1166,7 +1166,7 @@ export default function RootPage() {
                 Featured Tactical Chess Guides &amp; Motifs
               </h3>
               <p className="text-xs text-neutral-400 mt-1">
-                Explore in-depth tactical guides authored by chess masters and verified with Stockfish 16 engine calculations:
+                Explore structured tactical guides verified with Stockfish 16 engine calculations:
               </p>
             </div>
 

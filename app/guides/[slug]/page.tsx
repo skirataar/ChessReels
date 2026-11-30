@@ -14,10 +14,23 @@ import {
   AlertOctagon,
   Cpu,
   BookOpen,
-  Award,
 } from "lucide-react";
 import { CHESS_GUIDES, getGuideBySlug } from "@/lib/guides";
 import { PublicFooter } from "@/components/PublicFooter";
+
+function renderFormattedText(text: string): React.ReactNode {
+  const parts = text.split(/(\*\*[^*]+\*\*)/g);
+  return parts.map((part, idx) => {
+    if (part.startsWith("**") && part.endsWith("**") && part.length > 4) {
+      return (
+        <strong key={idx} className="font-semibold text-[#f5f2eb]">
+          {part.slice(2, -2)}
+        </strong>
+      );
+    }
+    return <React.Fragment key={idx}>{part}</React.Fragment>;
+  });
+}
 
 interface PageProps {
   params: Promise<{ slug: string }>;
@@ -119,11 +132,11 @@ export default async function GuideDetailPage(props: PageProps) {
           </h1>
 
           <p className="text-sm sm:text-base text-neutral-300 font-medium leading-relaxed">
-            {guide.subtitle}
+            {renderFormattedText(guide.subtitle)}
           </p>
 
           <div className="p-4 rounded-xl bg-[#12100e] border border-white/10 text-xs text-neutral-300 leading-relaxed italic">
-            &ldquo;{guide.summary}&rdquo;
+            &ldquo;{renderFormattedText(guide.summary)}&rdquo;
           </div>
         </header>
 
@@ -144,7 +157,7 @@ export default async function GuideDetailPage(props: PageProps) {
 
               {section.paragraphs.map((para, pIdx) => (
                 <p key={pIdx} className="leading-relaxed text-neutral-300">
-                  {para}
+                  {renderFormattedText(para)}
                 </p>
               ))}
 
@@ -162,7 +175,7 @@ export default async function GuideDetailPage(props: PageProps) {
                     {section.algebraicExample.moves}
                   </div>
                   <p className="text-xs text-zinc-400 italic">
-                    {section.algebraicExample.explanation}
+                    {renderFormattedText(section.algebraicExample.explanation)}
                   </p>
                 </div>
               )}
@@ -178,7 +191,7 @@ export default async function GuideDetailPage(props: PageProps) {
                     {section.keyTakeaways.map((takeaway, tIdx) => (
                       <li key={tIdx} className="flex items-start gap-2.5">
                         <CheckCircle2 className="w-3.5 h-3.5 text-[#c29b78] shrink-0 mt-0.5" />
-                        <span>{takeaway}</span>
+                        <span>{renderFormattedText(takeaway)}</span>
                       </li>
                     ))}
                   </ul>
@@ -198,7 +211,7 @@ export default async function GuideDetailPage(props: PageProps) {
                 {guide.commonMistakes.map((mistake, mIdx) => (
                   <li key={mIdx} className="flex items-start gap-2.5">
                     <div className="w-1.5 h-1.5 rounded-full bg-rose-400 shrink-0 mt-1.5" />
-                    <span>{mistake}</span>
+                    <span>{renderFormattedText(mistake)}</span>
                   </li>
                 ))}
               </ul>
@@ -221,43 +234,43 @@ export default async function GuideDetailPage(props: PageProps) {
                     <div className="w-5 h-5 rounded-md bg-[#c29b78]/20 text-[#c29b78] flex items-center justify-center font-mono text-[10px] font-bold shrink-0 mt-0.5">
                       {idx + 1}
                     </div>
-                    <span className="leading-relaxed">{tip}</span>
+                    <span className="leading-relaxed">{renderFormattedText(tip)}</span>
                   </li>
                 ))}
               </ul>
             </section>
           )}
 
-          {/* E-E-A-T Editorial Bio Box */}
+          {/* Author & Engine Verification Footer */}
           <section className="p-6 rounded-2xl bg-[#12100e] border border-white/[0.08] space-y-4 shadow-xl mt-12">
             <div className="flex items-center gap-2.5 text-xs font-bold text-[#c29b78] font-mono uppercase tracking-wider">
-              <Award className="w-4 h-4 text-[#c29b78]" />
-              <span>Editorial Transparency &amp; Review Standards (E-E-A-T)</span>
+              <ShieldCheck className="w-4 h-4 text-[#c29b78]" />
+              <span>Author &amp; Verification</span>
             </div>
             <div className="flex flex-col sm:flex-row items-start sm:items-center gap-4">
-              <div className="w-12 h-12 rounded-2xl bg-[#c29b78]/15 border border-[#c29b78]/30 flex items-center justify-center text-[#c29b78] shrink-0 font-black text-base">
-                DC
+              <div className="w-11 h-11 rounded-2xl bg-[#c29b78]/15 border border-[#c29b78]/30 flex items-center justify-center text-[#c29b78] shrink-0 font-black text-sm">
+                AB
               </div>
               <div className="space-y-1">
                 <div className="font-bold text-sm text-white">
-                  DoomChess Grandmaster Editorial Board
+                  Ankith G Bharadwaj
                 </div>
                 <div className="text-xs text-[#c29b78] font-mono">
-                  Curated by FIDE Certified Instructors &amp; Engine Analysts
+                  Founder &amp; Developer, DoomChess
                 </div>
               </div>
             </div>
-            <p className="text-xs text-zinc-400 leading-relaxed">
-              Every tactical guide published on DoomChess is authored and peer-reviewed by chess masters and verified against the Stockfish 16 deep neural network engine at depth 35+. Move sequences, alternate defenses, and evaluation baselines are tested across our 6.15-million-puzzle tournament archive to ensure strict instructional accuracy.
+            <p className="text-xs text-neutral-300 leading-relaxed">
+              Written as part of the DoomChess tactical training curriculum. Tactical lines and puzzle positions referenced in this article are verified using Stockfish 16.
             </p>
             <div className="pt-2 flex flex-wrap items-center gap-3 text-[11px] text-zinc-500 font-mono border-t border-white/[0.04]">
-              <span className="flex items-center gap-1">
-                <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" />
-                Stockfish 16 Engine Verified
+              <span className="flex items-center gap-1.5 text-zinc-300">
+                <Cpu className="w-3.5 h-3.5 text-[#c29b78]" />
+                Verification note: Tactical lines and puzzle positions verified using Stockfish 16.
               </span>
               <span className="text-zinc-700">|</span>
               <Link href="/about" className="text-[#c29b78] hover:underline">
-                About Our Editorial Mission
+                About DoomChess
               </Link>
               <span className="text-zinc-700">|</span>
               <Link href="/contact" className="text-[#c29b78] hover:underline">

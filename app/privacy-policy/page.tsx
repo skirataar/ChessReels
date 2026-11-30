@@ -77,7 +77,7 @@ export default function PrivacyPolicyPage() {
               <span>2. Third-Party Advertising &amp; Google AdSense Cookie Disclosure</span>
             </div>
             <p>
-              To keep our core tactical puzzle library accessible to chess players worldwide without mandatory paywalls, we partner with third-party advertising networks, including **Google AdSense**, to display programmatic advertisements on free accounts.
+              To keep our core tactical puzzle library accessible to chess players worldwide without mandatory paywalls, we partner with third-party advertising networks, including <strong className="text-[#f5f2eb]">Google AdSense</strong>, to display programmatic advertisements on free accounts.
             </p>
             <div className="p-4 rounded-xl bg-[#0a0908] border border-white/5 space-y-3 text-xs text-zinc-300">
               <p>

@@ -57,6 +57,16 @@ const CATEGORY_COLORS: Record<string, { bg: string; text: string; border: string
     text: "text-cyan-400",
     border: "border-cyan-500/20",
   },
+  "Middlegame Tactics": {
+    bg: "bg-orange-500/10",
+    text: "text-orange-400",
+    border: "border-orange-500/20",
+  },
+  "Opening Traps": {
+    bg: "bg-lime-500/10",
+    text: "text-lime-400",
+    border: "border-lime-500/20",
+  },
 };
 
 export default function GuidesPage() {

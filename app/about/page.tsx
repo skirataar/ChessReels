@@ -125,23 +125,24 @@ export default function AboutPage() {
             </p>
           </section>
 
-          {/* Founder & Editorial Transparency (E-E-A-T) */}
+          {/* Founder & Verification */}
           <section className="p-6 rounded-2xl bg-[#12100e] border border-white/[0.08] space-y-3 shadow-xl">
             <div className="flex items-center gap-2 text-[#c29b78] font-bold text-sm sm:text-base">
               <Code2 className="w-4 h-4 shrink-0" />
-              <span>Founder &amp; Editorial Transparency (E-E-A-T)</span>
+              <span>Founder &amp; Verification</span>
             </div>
             <p>
-              DoomChess was founded by competitive tournament chess players and web systems engineers with a shared conviction: chess tactical practice should be as immersive and intuitive as modern digital media, without compromising analytical rigor.
+              DoomChess is built and maintained independently by{" "}
+              <strong className="text-[#f5f2eb]">Ankith G Bharadwaj</strong> (Founder &amp; Developer, DoomChess), with a straightforward goal: make daily tactical calculation fast, distraction-free, and genuinely useful for improving pattern recognition.
             </p>
             <p>
-              Our content and puzzle curation is overseen by the <strong>DoomChess Editorial Board</strong>, composed of FIDE-rated contributors and algorithmic chess researchers. Every tactical guide and puzzle explanation undergoes rigorous dual-layer validation: human pedagogical review for strategic clarity, followed by computational verification using the Stockfish 16 open-source neural network chess engine evaluated at depth 35 or higher.
+              Rather than relying on unverified puzzles or inflated claims, DoomChess builds its training feed from public tournament archives filtered for forced combinations. Tactical lines and puzzle positions are verified using Stockfish 16 so every solution has a clear engine-backed continuation.
             </p>
             <div className="p-3.5 rounded-xl bg-[#0a0908] border border-white/5 text-xs text-zinc-400 space-y-1.5 font-mono">
-              <div className="text-zinc-200 font-bold">Editorial Quality Standards:</div>
-              <div>- Zero unverified lines: Dual-solution puzzles are pruned from the primary bank.</div>
-              <div>- Ongoing peer review: Puzzles flagged by the community are re-evaluated within 48 hours.</div>
-              <div>- Transparent contact: Direct reachability with our editorial team at support@doomchess.online.</div>
+              <div className="text-zinc-200 font-bold">Author &amp; Verification Note:</div>
+              <div>- Author: Ankith G Bharadwaj (Founder &amp; Developer, DoomChess)</div>
+              <div>- Verification note: Tactical lines and puzzle positions verified using Stockfish 16.</div>
+              <div>- Direct feedback: Corrections and puzzle reports can be sent to support@doomchess.online.</div>
             </div>
           </section>
 
