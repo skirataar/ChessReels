@@ -71,7 +71,7 @@ const CATEGORY_COLORS: Record<string, { bg: string; text: string; border: string
 
 export default function GuidesPage() {
   return (
-    <div className="min-h-screen bg-[#0a0908] text-[#f5f2eb] flex flex-col justify-between selection:bg-[#c29b78] selection:text-[#0a0908] select-text">
+    <div className="min-h-screen w-full bg-[#0a0908] text-neutral-200 overflow-x-hidden flex flex-col justify-between selection:bg-[#c29b78] selection:text-[#0a0908] select-text">
       <div className="w-full max-w-5xl mx-auto px-4 py-8 sm:py-12 flex-1">
         {/* Navigation Bar */}
         <div className="flex items-center justify-between mb-8">

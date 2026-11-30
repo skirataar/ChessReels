@@ -116,7 +116,7 @@ export default function RootLayout({
           />
         )}
       </head>
-      <body suppressHydrationWarning className="min-h-full flex flex-col bg-[#151413] text-[#f5f5f5] select-none overscroll-none pb-20">
+      <body suppressHydrationWarning className="min-h-full flex flex-col bg-[#0a0908] text-[#f5f5f5] select-none overscroll-none">
         <IosTapticEngine />
         <PostHogIdentity />
         <PWAUpdater />

@@ -4,8 +4,8 @@ import { Shield, FileText, BookOpen, Mail, Info } from "lucide-react";
 
 export function PublicFooter() {
   return (
-    <footer className="w-full border-t border-white/[0.08] bg-[#0c0b0a] text-zinc-400 py-10 px-4 mt-auto">
-      <div className="max-w-4xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-6 text-xs">
+    <footer className="w-full border-t border-white/10 bg-[#0c0b0a] text-zinc-400 py-10 mt-auto">
+      <div className="mx-auto w-full max-w-4xl px-5 sm:px-8 lg:px-12 flex flex-col sm:flex-row items-center justify-between gap-6 text-xs">
         <div className="flex items-center gap-2.5">
           <img
             src="/icons/icon-v2.svg?v=2"

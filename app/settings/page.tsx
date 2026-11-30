@@ -42,7 +42,7 @@ export default function SettingsPage() {
   };
 
   return (
-    <main className="min-h-screen bg-[#0a0908] flex flex-col items-center">
+    <main className="min-h-screen w-full bg-[#0a0908] flex flex-col items-center pb-20">
       <div className="w-full max-w-md min-h-screen flex flex-col bg-[#0a0908] border-x border-white/[0.04]">
         <SettingsView
           onBack={() => router.push("/play")}

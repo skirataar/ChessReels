@@ -84,7 +84,7 @@ export default async function GuideDetailPage(props: PageProps) {
   }
 
   return (
-    <div className="min-h-screen bg-[#0a0908] text-[#f5f2eb] flex flex-col justify-between selection:bg-[#c29b78] selection:text-[#0a0908] select-text">
+    <div className="min-h-screen w-full bg-[#0a0908] text-neutral-200 overflow-x-hidden flex flex-col justify-between selection:bg-[#c29b78] selection:text-[#0a0908] select-text">
       <article className="w-full max-w-3xl mx-auto px-4 py-8 sm:py-12 flex-1">
         {/* Navigation Breadcrumb */}
         <div className="flex items-center justify-between mb-8 pb-4 border-b border-white/[0.06]">

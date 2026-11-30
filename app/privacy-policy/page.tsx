@@ -22,10 +22,10 @@ export const metadata: Metadata = {
 
 export default function PrivacyPolicyPage() {
   return (
-    <div className="min-h-screen bg-[#0a0908] text-[#f5f2eb] flex flex-col justify-between selection:bg-[#c29b78] selection:text-[#0a0908] select-text">
-      <div className="w-full max-w-3xl mx-auto px-4 py-8 sm:py-12 flex-1">
+    <div className="min-h-screen w-full bg-[#0a0908] text-neutral-200 overflow-x-hidden flex flex-col justify-between selection:bg-[#c29b78] selection:text-[#0a0908] select-text">
+      <div className="mx-auto w-full max-w-4xl px-5 sm:px-8 lg:px-12 py-10 lg:py-16 flex-1">
         {/* Navigation Breadcrumb */}
-        <div className="flex items-center justify-between mb-8 pb-4 border-b border-white/[0.06]">
+        <div className="flex items-center justify-between mb-8 pb-4 border-b border-white/10">
           <Link
             href="/play"
             className="inline-flex items-center gap-2 text-xs font-semibold text-[#c29b78] hover:text-[#dfb48c] transition-colors"
