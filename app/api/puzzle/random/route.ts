@@ -4,6 +4,7 @@ import prisma from "@/lib/prisma";
 import { Prisma } from "@/lib/generated/prisma/client";
 import type { Puzzle } from "@/lib/generated/prisma/client";
 import { posthogLogProvider } from "@/instrumentation";
+import { isGuestUserId } from "@/lib/guestAccount";
 
 const posthogPuzzleLogger = posthogLogProvider?.getLogger("chess-reel.puzzle-api");
 
@@ -135,7 +136,7 @@ export async function GET(request: NextRequest) {
     async function queryPuzzles(min: number, max: number): Promise<Puzzle[]> {
       let result: Puzzle[] = [];
 
-      if (userId) {
+      if (userId && !isGuestUserId(userId)) {
         // 1. Fast path: Bernoulli sampling on 6.15M dataset (under 150ms)
         try {
           result = await prisma.$queryRaw<Puzzle[]>`
@@ -223,11 +224,17 @@ export async function GET(request: NextRequest) {
 
     let puzzles: Puzzle[] = await queryPuzzles(minElo, maxElo);
 
-    // If targetElo was passed and tight ±75 returned 0 puzzles, widen search band to ±150
+    // If targetElo was passed and tight ±75 returned 0 puzzles, widen search band to ±150 (and ±400 if still empty)
     if (isTargetElo && (!puzzles || puzzles.length === 0)) {
       minElo = Math.max(0, targetElo - 150);
       maxElo = targetElo + 150;
       puzzles = await queryPuzzles(minElo, maxElo);
+    }
+
+    if (!puzzles || puzzles.length === 0) {
+      const wideMin = Math.max(0, (isTargetElo ? targetElo : elo) - 400);
+      const wideMax = (isTargetElo ? targetElo : elo) + 400;
+      puzzles = await queryPuzzles(wideMin, wideMax);
     }
 
     if (!puzzles || puzzles.length === 0) {

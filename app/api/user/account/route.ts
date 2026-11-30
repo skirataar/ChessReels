@@ -21,6 +21,10 @@ export async function GET(request: NextRequest) {
       );
     }
 
+    if (userId && isGuestUserId(userId)) {
+      return NextResponse.json({ user: null, guest: true });
+    }
+
     const user = await withDbRetry(() =>
       prisma.user.findFirst({
         where: userId

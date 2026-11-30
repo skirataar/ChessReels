@@ -2073,7 +2073,7 @@ export function PuzzleCard({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           puzzleId: puzzle.id,
-          userId: guestId,
+          userId: guestId || "anonymous-guest",
           action: nextLiked ? "like" : "unlike",
         }),
       });

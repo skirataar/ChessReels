@@ -584,7 +584,7 @@ export function PlayView({
   // Fetch pending incoming friend requests count for header badge
   useEffect(() => {
     const effectiveId = userAccount?.id || guestId;
-    if (!effectiveId) return;
+    if (!effectiveId || isGuestUserId(effectiveId)) return;
     let isMounted = true;
     fetch(`/api/friends?userId=${encodeURIComponent(effectiveId)}`)
       .then((res) => (res.ok ? res.json() : null))
@@ -832,6 +832,7 @@ export function PlayView({
   // Calibration placement status (covers registered accounts and unauthenticated guest test sessions)
   const isGuestCalibrating =
     !userAccount &&
+    !guestSessionState?.isGuestMode &&
     !guestSessionState?.isComplete &&
     !guestSessionState?.calibratedElo &&
     (guestSessionState?.history?.length ?? 0) < TOTAL_PLACEMENT_STEPS;
@@ -1563,8 +1564,11 @@ export function PlayView({
     }
   }, [
     canPlay,
+    puzzlesRemaining,
     isPro,
     isCalibrating,
+    isConversionModalOpen,
+    isCalibratedModalOpen,
     puzzlesPlayedInSession,
     showReelAd,
     currentPuzzle,
@@ -2966,8 +2970,41 @@ export function PlayView({
           setIsAuthModalOpen(true);
         }}
         onContinueAsGuest={() => {
+          try {
+            const updatedSession = markGuestMode(true);
+            setGuestSessionState(updatedSession);
+          } catch {
+            setGuestSessionState(getGuestSession());
+          }
           setIsConversionModalOpen(false);
           setIsGuestModePillVisible(true);
+          setShowReelAd(false);
+
+          if (puzzleStatus === "solved" || !currentPuzzle || currentIndex + 1 >= queue.length) {
+            const guestElo = calibratedFinalElo || currentEloRef.current || 1000;
+            setSlideDirection("next");
+            setPuzzleStatus("loading");
+            fetch(`/api/puzzle/random?elo=${guestElo}&count=5`)
+              .then((res) => (res.ok ? res.json() : null))
+              .then((data) => {
+                if (data) {
+                  const arr: PuzzleData[] = Array.isArray(data) ? data : [data];
+                  const valid = arr
+                    .filter((p) => p && !solvedPuzzleIdsRef.current.has(p.id))
+                    .map(ensurePuzzleInstanceId);
+                  if (valid.length > 0) {
+                    setQueue((prev) => [...prev.slice(0, currentIndex + 1), ...valid]);
+                    setCurrentIndex(currentIndex + 1);
+                    setPuzzleStatus("playing");
+                    return;
+                  }
+                }
+                setPuzzleStatus(currentPuzzle ? "solved" : "playing");
+              })
+              .catch(() => {
+                setPuzzleStatus(currentPuzzle ? "solved" : "playing");
+              });
+          }
         }}
       />
 

@@ -17,6 +17,7 @@ import {
 } from "lucide-react";
 import { UserAvatar } from "@/components/UserAvatar";
 import { trackEvent } from "@/lib/analytics";
+import { isGuestUserId } from "@/lib/guestAccount";
 
 export interface FriendEntry {
   id: string;
@@ -171,7 +172,7 @@ export function LeaderboardModal({
 
   // Load friends and pending requests from API
   const loadFriendsAndRequests = useCallback(async () => {
-    if (!effectiveUserId) return;
+    if (!effectiveUserId || isGuestUserId(effectiveUserId)) return;
     try {
       const res = await fetch(`/api/friends?userId=${encodeURIComponent(effectiveUserId)}`);
       if (res.ok) {
@@ -483,7 +484,7 @@ export function LeaderboardModal({
                           {userAccount ? userAccount.displayName || userAccount.username : "You"}
                         </span>
                         <span className="text-[10px] text-[#78716c] font-mono">
-                          {userAccount ? `@${userAccount.username}` : `#${guestId.slice(0, 6)}`}
+                          {userAccount ? `@${userAccount.username}` : `#${(guestId || "guest").slice(0, 6)}`}
                         </span>
                       </div>
                       <span className="text-[9px] uppercase tracking-wider px-1.5 py-0.5 rounded bg-white/[0.04] text-[#c29b78] border border-white/[0.06] font-medium inline-block mt-0.5">

@@ -8,11 +8,12 @@ import {
   isProPlan,
   SubscriptionFields,
 } from "./tierTypes";
+import { isGuestUserId } from "./guestAccount";
 
 export const PLAN_STORAGE_KEY = "chess_reel_plan";
 
 export function getTierStorageKey(userId?: string): string {
-  if (userId && !userId.startsWith("guest-")) {
+  if (userId && !isGuestUserId(userId)) {
     return `chess_reel_tier_session_${userId}`;
   }
   return "chess_reel_tier_session_guest";
@@ -286,7 +287,7 @@ export function useTierQuota(
           } catch {}
 
           // For registered accounts, server solve count in window is authoritative
-          const used = userId.startsWith("guest-")
+          const used = isGuestUserId(userId)
             ? Math.max(data.quota.usedInWindow || 0, localValidTimestamps.length)
             : (data.quota.usedInWindow !== undefined ? data.quota.usedInWindow : localValidTimestamps.length);
 

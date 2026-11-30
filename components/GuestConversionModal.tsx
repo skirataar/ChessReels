@@ -27,8 +27,16 @@ export function GuestConversionModal({
   const handlePrimary = onSaveRating || onSaveProgress || (() => {});
 
   const handleSecondary = () => {
-    markGuestMode(true);
-    onContinueAsGuest();
+    try {
+      markGuestMode(true);
+    } catch (err) {
+      console.warn("Could not persist guest mode flag:", err);
+    }
+    try {
+      onContinueAsGuest();
+    } catch (err) {
+      console.error("Failed to continue as guest:", err);
+    }
   };
 
   return (

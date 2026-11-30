@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
+import { isGuestUserId } from "@/lib/guestAccount";
 
 export async function GET(request: NextRequest) {
   try {
@@ -13,9 +14,20 @@ export async function GET(request: NextRequest) {
       );
     }
 
+    // Guest users have no persisted social graph in DB
+    if (isGuestUserId(userId)) {
+      return NextResponse.json({
+        friends: [],
+        incomingRequests: [],
+        outgoingRequests: [],
+        incomingCount: 0,
+        guest: true,
+      });
+    }
+
     // Resolve user to canonical DB user id if possible
     let targetId = userId;
-    if (userId && !userId.startsWith("guest_")) {
+    if (userId && !isGuestUserId(userId)) {
       const user = await prisma.user.findFirst({
         where: {
           OR: [
