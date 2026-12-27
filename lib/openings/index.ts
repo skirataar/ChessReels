@@ -1,12 +1,59 @@
-import type { Opening } from "./types";
-import { WHITE_OPENINGS } from "./white";
-import { BLACK_OPENINGS } from "./black";
+import type { Opening, OpeningMeta } from "./types";
+import { opening as italianGame } from "./data/italian-game";
+import { opening as londonSystem } from "./data/london-system";
+import { opening as queensGambit } from "./data/queens-gambit";
+import { opening as ruyLopez } from "./data/ruy-lopez";
+import { opening as viennaGambit } from "./data/vienna-gambit";
+import { opening as scotchGame } from "./data/scotch-game";
+import { opening as englishOpening } from "./data/english-opening";
+import { opening as catalanOpening } from "./data/catalan-opening";
+import { opening as caroKannDefense } from "./data/caro-kann-defense";
+import { opening as sicilianDefense } from "./data/sicilian-defense";
+import { opening as kingsIndianDefense } from "./data/kings-indian-defense";
+import { opening as frenchDefense } from "./data/french-defense";
+import { opening as slavDefense } from "./data/slav-defense";
+import { opening as nimzoIndianDefense } from "./data/nimzo-indian-defense";
+import { opening as scandinavianDefense } from "./data/scandinavian-defense";
+import { opening as pircDefense } from "./data/pirc-defense";
 
-export type { Opening, OpeningLine } from "./types";
-export { WHITE_OPENINGS } from "./white";
-export { BLACK_OPENINGS } from "./black";
+export type { Opening, OpeningLine, OpeningMeta } from "./types";
+
+export const WHITE_OPENINGS: Opening[] = [
+  italianGame,
+  londonSystem,
+  queensGambit,
+  ruyLopez,
+  viennaGambit,
+  scotchGame,
+  englishOpening,
+  catalanOpening,
+];
+
+export const BLACK_OPENINGS: Opening[] = [
+  caroKannDefense,
+  sicilianDefense,
+  kingsIndianDefense,
+  frenchDefense,
+  slavDefense,
+  nimzoIndianDefense,
+  scandinavianDefense,
+  pircDefense,
+];
 
 export const OPENINGS: Opening[] = [...WHITE_OPENINGS, ...BLACK_OPENINGS];
+
+export function getAllOpeningsMeta(): OpeningMeta[] {
+  return OPENINGS.map((op) => ({
+    slug: op.slug,
+    name: op.name,
+    eco: op.eco,
+    side: op.side,
+    difficulty: op.difficulty,
+    description: op.description,
+    isFree: op.isFree,
+    lineCount: op.lines.length,
+  }));
+}
 
 export function getOpeningBySlug(slug: string): Opening | undefined {
   return OPENINGS.find((o) => o.slug === slug);
@@ -20,6 +67,9 @@ export function getTotalLinesCount(opening: Opening): number {
   return opening.lines.length;
 }
 
-export function isOpeningUnlocked(opening: Opening, isPro: boolean): boolean {
+export function isOpeningUnlocked(
+  opening: Pick<Opening, "isFree">,
+  isPro: boolean
+): boolean {
   return isPro || opening.isFree === true;
 }
