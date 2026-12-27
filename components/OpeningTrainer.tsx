@@ -16,6 +16,7 @@ import {
   Lightbulb,
   Lock,
   RotateCcw,
+  Shuffle,
 } from "lucide-react";
 import { isOpeningUnlocked, type Opening } from "@/lib/openings";
 import {
@@ -49,10 +50,10 @@ function resolveExpectedMoveCoords(
   return null;
 }
 
-function getCheckpointPly(moves: string[], side: "w" | "b", randomize: boolean): number {
-  const minPly = Math.max(2, Math.floor(moves.length * 0.4));
-  const maxPly = Math.min(moves.length - 2, Math.ceil(moves.length * 0.65));
+function getRandomCheckpointPly(moves: string[], side: "w" | "b"): number {
   const targetTurn = side === "w" ? 0 : 1;
+  const minPly = 2; // always after move 1
+  const maxPly = Math.max(minPly, moves.length - 4); // leave at least 2+ player moves
   const candidates: number[] = [];
 
   for (let p = minPly; p <= maxPly; p++) {
@@ -62,14 +63,11 @@ function getCheckpointPly(moves: string[], side: "w" | "b", randomize: boolean):
   }
 
   if (candidates.length === 0) {
-    const fallback = Math.max(0, Math.min(moves.length - 1, Math.floor(moves.length / 2)));
+    const fallback = Math.max(0, Math.min(moves.length - 2, 2));
     return fallback % 2 === targetTurn ? fallback : Math.max(0, fallback - 1);
   }
 
-  if (randomize) {
-    return candidates[Math.floor(Math.random() * candidates.length)];
-  }
-  return candidates[Math.floor(candidates.length / 2)];
+  return candidates[Math.floor(Math.random() * candidates.length)];
 }
 
 function buildStagePosition(
@@ -117,6 +115,7 @@ export function OpeningTrainer({ opening }: { opening: Opening }) {
 
   const [progressMap, setProgressMap] = useState<OpeningProgressMap>({});
   const [selectedLineIndex, setSelectedLineIndex] = useState(0);
+  const [isRandomRecall, setIsRandomRecall] = useState(false);
   const activeLine = opening.lines[selectedLineIndex] || opening.lines[0];
 
   // Current run stage (0 = Learn, 1 = Recall, 2 = Pattern Drill, 3 = Mastered Replay Drill)
@@ -129,7 +128,9 @@ export function OpeningTrainer({ opening }: { opening: Opening }) {
   const opponentTimerRef = useRef<number | null>(null);
   const wrongFlashTimerRef = useRef<number | null>(null);
   const shakeTimerRef = useRef<number | null>(null);
+  const autoNextTimerRef = useRef<number | null>(null);
   const lastInitKeyRef = useRef<string>("");
+  const didAutoEnterRecallRef = useRef<boolean>(false);
 
   const [fen, setFen] = useState<string>(() => new Chess().fen());
   const [moveIndex, setMoveIndex] = useState<number>(0);
@@ -179,14 +180,30 @@ export function OpeningTrainer({ opening }: { opening: Opening }) {
       window.clearTimeout(shakeTimerRef.current);
       shakeTimerRef.current = null;
     }
+    if (autoNextTimerRef.current !== null) {
+      window.clearTimeout(autoNextTimerRef.current);
+      autoNextTimerRef.current = null;
+    }
   }, []);
+
+  const pickRandomLineIndex = useCallback(
+    (excludeIdx: number): number => {
+      if (opening.lines.length <= 1) return 0;
+      const pool: number[] = [];
+      for (let i = 0; i < opening.lines.length; i++) {
+        if (i !== excludeIdx) pool.push(i);
+      }
+      return pool[Math.floor(Math.random() * pool.length)];
+    },
+    [opening.lines.length]
+  );
 
   const startLineRun = useCallback(
     (lineMoves: string[], runStage: OpeningStage) => {
       clearTimers();
       const useMidLine = runStage === 2 || runStage === 3;
       const checkpoint = useMidLine
-        ? getCheckpointPly(lineMoves, opening.side, runStage === 3)
+        ? getRandomCheckpointPly(lineMoves, opening.side)
         : 0;
 
       const { game, lastMove } = buildStagePosition(lineMoves, checkpoint);
@@ -242,16 +259,46 @@ export function OpeningTrainer({ opening }: { opening: Opening }) {
     };
   }, [readAccount]);
 
-  // Initialize board strictly once per opening+line selection using current saved stage
+  const launchNextRandomRecall = useCallback(
+    (excludeIdx: number) => {
+      const nextIdx = pickRandomLineIndex(excludeIdx);
+      const nextLine = opening.lines[nextIdx] || opening.lines[0];
+      lastInitKeyRef.current = `${opening.slug}:${nextLine.id}`;
+      setIsRandomRecall(true);
+      setSelectedLineIndex(nextIdx);
+      startLineRun(nextLine.moves, 3);
+    },
+    [opening.lines, opening.slug, pickRandomLineIndex, startLineRun]
+  );
+
+  // Initialize board: auto-enter Mastery Recall if all lines are stage 3
   useEffect(() => {
     if (!hasMounted) return;
+    if (!didAutoEnterRecallRef.current) {
+      didAutoEnterRecallRef.current = true;
+      const localMap = readLocalOpeningProgress();
+      const allMastered =
+        opening.lines.length > 0 &&
+        opening.lines.every((line) => getLineStage(localMap, opening.slug, line.id) === 3);
+
+      if (allMastered) {
+        const startIdx = Math.floor(Math.random() * opening.lines.length);
+        const startLine = opening.lines[startIdx];
+        lastInitKeyRef.current = `${opening.slug}:${startLine.id}`;
+        setIsRandomRecall(true);
+        setSelectedLineIndex(startIdx);
+        startLineRun(startLine.moves, 3);
+        return () => clearTimers();
+      }
+    }
+
     const key = `${opening.slug}:${activeLine.id}`;
     if (lastInitKeyRef.current === key) return;
     lastInitKeyRef.current = key;
     const savedStage = getLineStage(readLocalOpeningProgress(), opening.slug, activeLine.id);
     startLineRun(activeLine.moves, savedStage);
     return () => clearTimers();
-  }, [hasMounted, opening.slug, activeLine.id, activeLine.moves, startLineRun, clearTimers]);
+  }, [hasMounted, opening.slug, opening.lines, activeLine.id, activeLine.moves, startLineRun, clearTimers]);
 
   // Close line menu on outside click
   useEffect(() => {
@@ -323,7 +370,23 @@ export function OpeningTrainer({ opening }: { opening: Opening }) {
         return;
       }
 
-      // Stage 3 replay drill
+      // Stage 3 replay / Mastery Recall drill
+      if (isRandomRecall) {
+        if (madeMistake) {
+          setCompletionState("mistakes");
+          soundManager.play("move-opponent");
+          return;
+        }
+        setCompletionState("drill-done");
+        soundManager.playSuccess();
+        haptics.trigger("solve");
+        if (autoNextTimerRef.current !== null) window.clearTimeout(autoNextTimerRef.current);
+        autoNextTimerRef.current = window.setTimeout(() => {
+          launchNextRandomRecall(selectedLineIndex);
+        }, 800);
+        return;
+      }
+
       if (madeMistake) {
         setCompletionState("mistakes");
         soundManager.play("move-opponent");
@@ -333,7 +396,7 @@ export function OpeningTrainer({ opening }: { opening: Opening }) {
       soundManager.playSuccess();
       haptics.trigger("solve");
     },
-    [activeRunStage, activeLine.id, opening.slug]
+    [activeRunStage, activeLine.id, opening.slug, isRandomRecall, launchNextRandomRecall, selectedLineIndex]
   );
 
   // Opponent auto-play after 300ms whenever it's opponent's turn
@@ -668,14 +731,15 @@ export function OpeningTrainer({ opening }: { opening: Opening }) {
   }
 
   // Stage label for the minimalist top bar
-  const stageBadge =
-    activeRunStage === 0
-      ? { counter: "Stage 1/3", label: "Learn" }
-      : activeRunStage === 1
-      ? { counter: "Stage 2/3", label: "Recall" }
-      : activeRunStage === 2
-      ? { counter: "Stage 3/3", label: "Pattern Drill" }
-      : { counter: "3/3", label: "Pattern Drill" };
+  const stageBadge = isRandomRecall
+    ? { counter: "3/3", label: "Mastery Recall" }
+    : activeRunStage === 0
+    ? { counter: "Stage 1/3", label: "Learn" }
+    : activeRunStage === 1
+    ? { counter: "Stage 2/3", label: "Recall" }
+    : activeRunStage === 2
+    ? { counter: "Stage 3/3", label: "Pattern Drill" }
+    : { counter: "3/3", label: "Pattern Drill" };
 
   // Single unobtrusive 1-line strip content
   const learnPrompt = (() => {
@@ -729,16 +793,25 @@ export function OpeningTrainer({ opening }: { opening: Opening }) {
               type="button"
               onClick={() => setIsLineMenuOpen((prev) => !prev)}
               aria-expanded={isLineMenuOpen}
-              className="inline-flex items-center gap-1.5 h-8 px-3 rounded-full bg-white/[0.06] hover:bg-white/[0.1] border border-white/[0.09] text-xs font-medium text-zinc-200 transition-colors cursor-pointer max-w-[190px]"
+              className="inline-flex items-center gap-1.5 h-8 px-3 rounded-full bg-white/[0.06] hover:bg-white/[0.1] border border-white/[0.09] text-xs font-medium text-zinc-200 transition-colors cursor-pointer max-w-[196px]"
             >
-              <span className="truncate">
-                Line {selectedLineIndex + 1} of {opening.lines.length}
-              </span>
-              <span
-                aria-hidden="true"
-                className="w-1 h-1 rounded-full bg-zinc-500 shrink-0"
-              />
-              <span className="truncate text-[#c29b78]">{activeLine.name}</span>
+              {isRandomRecall ? (
+                <>
+                  <Shuffle className="w-3 h-3 text-[#c29b78] shrink-0" />
+                  <span className="truncate text-[#c29b78]">Random Recall</span>
+                </>
+              ) : (
+                <>
+                  <span className="truncate">
+                    Line {selectedLineIndex + 1} of {opening.lines.length}
+                  </span>
+                  <span
+                    aria-hidden="true"
+                    className="w-1 h-1 rounded-full bg-zinc-500 shrink-0"
+                  />
+                  <span className="truncate text-[#c29b78]">{activeLine.name}</span>
+                </>
+              )}
               <ChevronDown
                 className={`w-3.5 h-3.5 text-zinc-400 shrink-0 transition-transform ${
                   isLineMenuOpen ? "rotate-180" : ""
@@ -753,16 +826,37 @@ export function OpeningTrainer({ opening }: { opening: Opening }) {
                   animate={{ opacity: 1, y: 0, scale: 1 }}
                   exit={{ opacity: 0, y: 4, scale: 0.98 }}
                   transition={{ duration: 0.14 }}
-                  className="absolute right-0 mt-2 w-64 rounded-xl bg-[#141210]/95 backdrop-blur-xl border border-white/12 shadow-[0_16px_40px_rgba(0,0,0,0.75)] py-1 z-30 max-h-72 overflow-y-auto"
+                  className="absolute right-0 mt-2 w-64 rounded-xl bg-[#141210]/95 backdrop-blur-xl border border-white/12 shadow-[0_16px_40px_rgba(0,0,0,0.75)] py-1 z-30 max-h-80 overflow-y-auto"
                 >
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setIsLineMenuOpen(false);
+                      launchNextRandomRecall(selectedLineIndex);
+                    }}
+                    className={`w-full px-3.5 py-2.5 flex items-center justify-between gap-2 text-left text-xs border-b border-white/[0.07] transition-colors cursor-pointer ${
+                      isRandomRecall
+                        ? "bg-[#c29b78]/12 text-[#c29b78] font-medium"
+                        : "text-zinc-300 hover:bg-white/[0.04] hover:text-[#c29b78]"
+                    }`}
+                  >
+                    <span className="inline-flex items-center gap-2">
+                      <Shuffle className="w-3.5 h-3.5 shrink-0" />
+                      <span>Random Recall</span>
+                    </span>
+                    <span className="font-mono text-[10px] text-zinc-500">All lines</span>
+                  </button>
+
                   {opening.lines.map((line, idx) => {
-                    const isSelected = idx === selectedLineIndex;
+                    const isSelected = !isRandomRecall && idx === selectedLineIndex;
                     const lineStage = getLineStage(progressMap, opening.slug, line.id);
                     return (
                       <button
                         key={line.id}
                         type="button"
                         onClick={() => {
+                          setIsRandomRecall(false);
+                          lastInitKeyRef.current = "";
                           setSelectedLineIndex(idx);
                           setIsLineMenuOpen(false);
                         }}
@@ -826,9 +920,9 @@ export function OpeningTrainer({ opening }: { opening: Opening }) {
           </div>
         )}
 
-        {/* Interactive Chessboard */}
+        {/* Interactive Chessboard (Sharp 90-degree corners) */}
         <div
-          className={`relative w-full aspect-square rounded-2xl overflow-hidden border shadow-[0_18px_42px_rgba(0,0,0,0.65)] transition-colors ${
+          className={`relative w-full aspect-square rounded-none border shadow-[0_18px_42px_rgba(0,0,0,0.65)] transition-colors ${
             isWrongFlash
               ? "border-rose-500/80"
               : completionState === "mastered" || completionState === "advanced"
@@ -1003,26 +1097,39 @@ export function OpeningTrainer({ opening }: { opening: Opening }) {
               <div className="flex items-center gap-2 min-w-0">
                 <CheckCircle2 className="w-4 h-4 text-[#c29b78] shrink-0" />
                 <span className="text-sm text-neutral-200 truncate">
-                  Clean pattern drill
+                  {isRandomRecall ? "Clean recall" : "Clean pattern drill"}
                 </span>
               </div>
               <div className="flex items-center gap-2 shrink-0">
-                <button
-                  type="button"
-                  onClick={() => startLineRun(activeLine.moves, 3)}
-                  className="h-8 px-2.5 rounded-lg text-xs text-zinc-300 hover:text-[#f5f5f5] transition-colors cursor-pointer"
-                >
-                  Again
-                </button>
-                {nextLineIndex !== null && (
+                {isRandomRecall ? (
                   <button
                     type="button"
-                    onClick={() => setSelectedLineIndex(nextLineIndex)}
-                    className="h-8 px-3.5 rounded-lg bg-[#c29b78] hover:bg-[#d4b08f] text-[#0a0908] text-xs font-bold inline-flex items-center gap-1 transition-colors cursor-pointer"
+                    onClick={() => launchNextRandomRecall(selectedLineIndex)}
+                    className="h-8 px-3.5 rounded-lg bg-[#c29b78] hover:bg-[#d4b08f] text-[#0a0908] text-xs font-bold inline-flex items-center gap-1 transition-colors cursor-pointer whitespace-nowrap"
                   >
-                    <span>Next Line</span>
+                    <span>Next Random Position</span>
                     <ArrowRight className="w-3.5 h-3.5" />
                   </button>
+                ) : (
+                  <>
+                    <button
+                      type="button"
+                      onClick={() => startLineRun(activeLine.moves, 3)}
+                      className="h-8 px-2.5 rounded-lg text-xs text-zinc-300 hover:text-[#f5f5f5] transition-colors cursor-pointer"
+                    >
+                      Again
+                    </button>
+                    {nextLineIndex !== null && (
+                      <button
+                        type="button"
+                        onClick={() => setSelectedLineIndex(nextLineIndex)}
+                        className="h-8 px-3.5 rounded-lg bg-[#c29b78] hover:bg-[#d4b08f] text-[#0a0908] text-xs font-bold inline-flex items-center gap-1 transition-colors cursor-pointer"
+                      >
+                        <span>Next Line</span>
+                        <ArrowRight className="w-3.5 h-3.5" />
+                      </button>
+                    )}
+                  </>
                 )}
               </div>
             </motion.div>
@@ -1037,16 +1144,41 @@ export function OpeningTrainer({ opening }: { opening: Opening }) {
               className="mt-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 px-4 py-3 rounded-xl bg-[#11100e]/90 border border-white/12"
             >
               <p className="text-sm text-neutral-300">
-                Line complete with mistakes — run it again cleanly to advance.
+                {isRandomRecall
+                  ? "Mistake — try another"
+                  : "Line complete with mistakes — run it again cleanly to advance."}
               </p>
-              <button
-                type="button"
-                onClick={() => startLineRun(activeLine.moves, activeRunStage)}
-                className="h-8 px-3.5 rounded-lg bg-[#c29b78] hover:bg-[#d4b08f] text-[#0a0908] text-xs font-bold inline-flex items-center justify-center gap-1.5 transition-colors shrink-0 cursor-pointer"
-              >
-                <RotateCcw className="w-3.5 h-3.5" />
-                <span>Retry</span>
-              </button>
+              <div className="flex items-center gap-2 shrink-0">
+                {isRandomRecall ? (
+                  <>
+                    <button
+                      type="button"
+                      onClick={() => startLineRun(activeLine.moves, 3)}
+                      aria-label="Retry"
+                      className="h-8 px-2.5 rounded-lg text-xs text-zinc-300 hover:text-[#f5f5f5] transition-colors cursor-pointer"
+                    >
+                      <RotateCcw className="w-3.5 h-3.5" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => launchNextRandomRecall(selectedLineIndex)}
+                      className="h-8 px-3.5 rounded-lg bg-[#c29b78] hover:bg-[#d4b08f] text-[#0a0908] text-xs font-bold inline-flex items-center justify-center gap-1 transition-colors whitespace-nowrap cursor-pointer"
+                    >
+                      <span>Next Random Position</span>
+                      <ArrowRight className="w-3.5 h-3.5" />
+                    </button>
+                  </>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => startLineRun(activeLine.moves, activeRunStage)}
+                    className="h-8 px-3.5 rounded-lg bg-[#c29b78] hover:bg-[#d4b08f] text-[#0a0908] text-xs font-bold inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+                  >
+                    <RotateCcw className="w-3.5 h-3.5" />
+                    <span>Retry</span>
+                  </button>
+                )}
+              </div>
             </motion.div>
           )}
         </AnimatePresence>

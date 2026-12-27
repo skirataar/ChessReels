@@ -438,9 +438,9 @@ export function PracticeTrainer({
         </div>
       </header>
 
-      {/* Chessboard Focal Point */}
+      {/* Chessboard Focal Point (Sharp 90-degree corners) */}
       <div
-        className={`relative w-full aspect-square rounded-2xl overflow-hidden border shadow-[0_18px_42px_rgba(0,0,0,0.65)] transition-colors ${
+        className={`relative w-full aspect-square rounded-none border shadow-[0_18px_42px_rgba(0,0,0,0.65)] transition-colors ${
           wrongSquare
             ? "border-rose-500/80"
             : status === "solved"
