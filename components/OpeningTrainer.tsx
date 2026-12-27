@@ -8,16 +8,16 @@ import confetti from "canvas-confetti";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   AlertCircle,
-  ArrowLeft,
   ArrowRight,
-  BookOpen,
   CheckCircle2,
+  ChevronDown,
+  ChevronLeft,
+  Crown,
   Lightbulb,
+  Lock,
   RotateCcw,
-  Sparkles,
-  Trophy,
 } from "lucide-react";
-import type { Opening } from "@/lib/openings";
+import { isOpeningUnlocked, type Opening } from "@/lib/openings";
 import {
   loadAndSyncOpeningProgress,
   markLineMastered,
@@ -26,6 +26,9 @@ import {
 import { useBoardTheme } from "@/lib/boardThemes";
 import { soundManager } from "@/lib/audio";
 import { haptics } from "@/lib/haptics";
+import { isGuestAccount } from "@/lib/guestAccount";
+import { useTierQuota } from "@/lib/useTierQuota";
+import { QuotaPaywallModal } from "@/components/QuotaPaywallModal";
 
 function normalizeSan(san: string): string {
   return san.replace(/[+#!?]/g, "").trim();
@@ -43,24 +46,16 @@ function resolveExpectedMoveCoords(
   return null;
 }
 
-function SideSwatch({ side }: { side: "w" | "b" }) {
-  return (
-    <span
-      aria-hidden="true"
-      className={`inline-block w-2.5 h-2.5 rounded-[3px] shrink-0 ${
-        side === "w"
-          ? "bg-[#f0d9b5] border border-white/40"
-          : "bg-[#1a1816] border border-white/35"
-      }`}
-    />
-  );
-}
-
 type LineCompletionState = "none" | "clean" | "mistakes";
 
 export function OpeningTrainer({ opening }: { opening: Opening }) {
   const [boardTheme] = useBoardTheme();
   const [hasMounted, setHasMounted] = useState(false);
+
+  const [account, setAccount] = useState<{ id?: string; plan?: string; isPro?: boolean } | null>(null);
+  const [isPaywallOpen, setIsPaywallOpen] = useState(false);
+  const [isLineMenuOpen, setIsLineMenuOpen] = useState(false);
+  const lineMenuRef = useRef<HTMLDivElement | null>(null);
 
   const [selectedLineIndex, setSelectedLineIndex] = useState(0);
   const [masteredIds, setMasteredIds] = useState<string[]>([]);
@@ -90,9 +85,29 @@ export function OpeningTrainer({ opening }: { opening: Opening }) {
 
   const boardOrientation: "white" | "black" = opening.side === "w" ? "white" : "black";
 
-  // Hydrate mastered lines from localStorage + API sync
+  const readAccount = useCallback(() => {
+    try {
+      const raw = window.localStorage.getItem("chess_reel_account");
+      if (!raw) {
+        setAccount(null);
+        return;
+      }
+      const parsed = JSON.parse(raw);
+      if (isGuestAccount(parsed) || !parsed?.id) {
+        setAccount(null);
+        return;
+      }
+      setAccount(parsed);
+    } catch {
+      setAccount(null);
+    }
+  }, []);
+
+  // Hydrate account & mastered lines
   useEffect(() => {
     setHasMounted(true);
+    readAccount();
+
     const local = readLocalOpeningProgress();
     setMasteredIds(local[opening.slug] || []);
 
@@ -107,10 +122,36 @@ export function OpeningTrainer({ opening }: { opening: Opening }) {
       }
     };
     window.addEventListener("opening-progress-updated", handleUpdate);
+    window.addEventListener("account-updated", readAccount);
+    window.addEventListener("plan-updated", readAccount);
+    window.addEventListener("storage", readAccount);
     return () => {
       window.removeEventListener("opening-progress-updated", handleUpdate);
+      window.removeEventListener("account-updated", readAccount);
+      window.removeEventListener("plan-updated", readAccount);
+      window.removeEventListener("storage", readAccount);
     };
-  }, [opening.slug]);
+  }, [opening.slug, readAccount]);
+
+  // Close line menu on outside click
+  useEffect(() => {
+    if (!isLineMenuOpen) return;
+    const handleOutside = (e: MouseEvent) => {
+      if (lineMenuRef.current && !lineMenuRef.current.contains(e.target as Node)) {
+        setIsLineMenuOpen(false);
+      }
+    };
+    document.addEventListener("mousedown", handleOutside);
+    return () => document.removeEventListener("mousedown", handleOutside);
+  }, [isLineMenuOpen]);
+
+  const { isPro, refreshSubscription } = useTierQuota(
+    account?.id || "guest_openings",
+    account?.plan
+  );
+
+  const effectiveIsPro = hasMounted && Boolean(account?.id) && isPro;
+  const isUnlocked = isOpeningUnlocked(opening, effectiveIsPro);
 
   const clearTimers = useCallback(() => {
     if (opponentTimerRef.current !== null) {
@@ -177,8 +218,8 @@ export function OpeningTrainer({ opening }: { opening: Opening }) {
 
       try {
         confetti({
-          particleCount: 48,
-          spread: 60,
+          particleCount: 44,
+          spread: 58,
           origin: { y: 0.62 },
           colors: ["#c29b78", "#e8d3b9", "#f5f5f5", "#10b981"],
         });
@@ -189,6 +230,7 @@ export function OpeningTrainer({ opening }: { opening: Opening }) {
 
   // Opponent auto-play after 300ms whenever it's the opponent's turn
   useEffect(() => {
+    if (!hasMounted || !isUnlocked) return;
     if (completionState !== "none") return;
     if (moveIndex >= activeLine.moves.length) return;
 
@@ -224,7 +266,7 @@ export function OpeningTrainer({ opening }: { opening: Opening }) {
         opponentTimerRef.current = null;
       }
     };
-  }, [moveIndex, runNonce, activeLine, opening.side, completionState, hadMistake, completeLine]);
+  }, [hasMounted, isUnlocked, moveIndex, runNonce, activeLine, opening.side, completionState, hadMistake, completeLine]);
 
   // Derived read-only Chess view from FEN so render stays pure
   const boardView = useMemo(() => {
@@ -235,7 +277,7 @@ export function OpeningTrainer({ opening }: { opening: Opening }) {
     }
   }, [fen]);
 
-  // Compute hint move when user misses 2+ consecutive times on the same ply
+  // Compute hint move after 2 consecutive misses on the same ply
   const hintCoords = useMemo(() => {
     if (consecutiveMisses < 2) return null;
     if (completionState !== "none") return null;
@@ -247,7 +289,7 @@ export function OpeningTrainer({ opening }: { opening: Opening }) {
   // Validate and attempt player move
   const attemptUserMove = useCallback(
     (sourceSquare: Square, targetSquare: Square): boolean => {
-      if (completionState !== "none") return false;
+      if (!isUnlocked || completionState !== "none") return false;
       if (moveIndex >= activeLine.moves.length) return false;
 
       const game = gameRef.current;
@@ -258,7 +300,6 @@ export function OpeningTrainer({ opening }: { opening: Opening }) {
 
       const expectedSan = activeLine.moves[moveIndex];
 
-      // Determine promotion piece if moving pawn to last rank
       let promotion: "q" | "r" | "b" | "n" | undefined;
       if (piece.type === "p" && (targetSquare[1] === "8" || targetSquare[1] === "1")) {
         const promoMatch = expectedSan.match(/=([QRBN])/i);
@@ -267,7 +308,6 @@ export function OpeningTrainer({ opening }: { opening: Opening }) {
           : "q";
       }
 
-      // Test move on a clone so wrong moves never corrupt state
       const probe = new Chess(game.fen());
       let played;
       try {
@@ -278,7 +318,6 @@ export function OpeningTrainer({ opening }: { opening: Opening }) {
       if (!played) return false;
 
       if (normalizeSan(played.san) !== normalizeSan(expectedSan)) {
-        // Wrong move feedback
         soundManager.playIllegal();
         haptics.trigger("blunder");
         setHadMistake(true);
@@ -286,8 +325,8 @@ export function OpeningTrainer({ opening }: { opening: Opening }) {
           const next = prev + 1;
           setStatusMessage(
             next >= 2
-              ? "Not quite — follow the gold arrow hint on the board."
-              : "Not the repertoire move. Try again."
+              ? "Hint revealed on the board."
+              : "Not the repertoire move — try again."
           );
           return next;
         });
@@ -311,7 +350,6 @@ export function OpeningTrainer({ opening }: { opening: Opening }) {
         return false;
       }
 
-      // Correct move!
       const applied = game.move({ from: sourceSquare, to: targetSquare, promotion });
       if (!applied) return false;
 
@@ -344,13 +382,12 @@ export function OpeningTrainer({ opening }: { opening: Opening }) {
 
       return true;
     },
-    [completionState, moveIndex, activeLine, opening.side, hadMistake, completeLine]
+    [isUnlocked, completionState, moveIndex, activeLine, opening.side, hadMistake, completeLine]
   );
 
-  // Click-to-move support
   const handleSquareClick = useCallback(
     (square: Square) => {
-      if (completionState !== "none") return;
+      if (!isUnlocked || completionState !== "none") return;
       const game = gameRef.current;
       if (game.turn() !== opening.side) return;
 
@@ -375,10 +412,9 @@ export function OpeningTrainer({ opening }: { opening: Opening }) {
         setLegalTargets([]);
       }
     },
-    [completionState, opening.side, selectedSquare, legalTargets, attemptUserMove]
+    [isUnlocked, completionState, opening.side, selectedSquare, legalTargets, attemptUserMove]
   );
 
-  // Custom square styles (last move, selection, legal dots, wrong flash, hint highlight)
   const customSquareStyles = useMemo(() => {
     const styles: Record<string, React.CSSProperties> = {};
 
@@ -441,166 +477,174 @@ export function OpeningTrainer({ opening }: { opening: Opening }) {
     moveIndex < activeLine.moves.length &&
     boardView.turn() === opening.side;
 
-  const isCurrentLineMastered = hasMounted && masteredIds.includes(activeLine.id);
   const nextLineIndex =
     selectedLineIndex + 1 < opening.lines.length ? selectedLineIndex + 1 : null;
-  const totalPlies = activeLine.moves.length;
-  const progressPct = totalPlies > 0 ? Math.round((moveIndex / totalPlies) * 100) : 0;
 
-  // Group played moves into standard numbered pairs for display
-  const movePairs = useMemo(() => {
-    const pairs: Array<{ moveNumber: number; white?: string; black?: string; wIdx: number; bIdx: number }> = [];
-    for (let i = 0; i < moveIndex; i += 2) {
-      pairs.push({
-        moveNumber: Math.floor(i / 2) + 1,
-        white: activeLine.moves[i],
-        black: activeLine.moves[i + 1],
-        wIdx: i,
-        bIdx: i + 1,
-      });
-    }
-    return pairs;
-  }, [activeLine.moves, moveIndex]);
+  // Loading state during mount to avoid Pro lock-screen flash
+  if (!hasMounted) {
+    return (
+      <div className="min-h-screen w-full bg-[#0a0908] flex items-center justify-center pb-28">
+        <div className="w-7 h-7 rounded-full border-2 border-[#c29b78] border-t-transparent animate-spin" />
+      </div>
+    );
+  }
 
-  const masteredCountForOpening = useMemo(() => {
-    if (!hasMounted) return 0;
-    const set = new Set(masteredIds);
-    return opening.lines.filter((l) => set.has(l.id)).length;
-  }, [hasMounted, masteredIds, opening.lines]);
+  // Route Guard: Locked Opening for Free / Guest Users
+  if (!isUnlocked) {
+    return (
+      <div className="min-h-screen w-full bg-[#0a0908] text-[#f5f5f5] selection:bg-[#c29b78] selection:text-[#0a0908]">
+        <div className="max-w-md mx-auto px-4 pt-12 pb-28 flex flex-col">
+          <Link
+            href="/openings"
+            className="inline-flex items-center gap-1 text-xs font-medium text-zinc-400 hover:text-[#f5f5f5] transition-colors self-start mb-12"
+          >
+            <ChevronLeft className="w-4 h-4" />
+            <span>Openings</span>
+          </Link>
 
-  return (
-    <div className="min-h-screen w-full bg-[#0a0908] text-[#f5f5f5] pb-28 relative overflow-x-hidden selection:bg-[#c29b78] selection:text-[#0a0908]">
-      {/* Ambient brushed-gold glow */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute -top-24 left-1/2 -translate-x-1/2 w-[500px] h-[260px] rounded-full bg-gradient-to-b from-[#c29b78]/14 via-transparent to-transparent blur-[100px]"
-      />
+          <div className="rounded-2xl bg-[#11100e]/80 border border-white/[0.08] p-7 text-center">
+            <div className="w-12 h-12 rounded-2xl bg-[#c29b78]/10 border border-[#c29b78]/30 flex items-center justify-center text-[#c29b78] mx-auto mb-5">
+              <Lock className="w-5 h-5" strokeWidth={1.9} />
+            </div>
 
-      <div className="relative z-10 max-w-md mx-auto px-4 pt-5 sm:pt-7">
-        {/* Header Bar */}
-        <header className="mb-4">
-          <div className="flex items-center justify-between gap-2 mb-3">
+            <span className="font-mono text-[11px] uppercase tracking-widest text-[#c29b78]">
+              {opening.eco} / PRO
+            </span>
+            <h1 className="text-xl font-bold tracking-tight text-white mt-1.5">
+              {opening.name}
+            </h1>
+            <p className="text-sm text-zinc-400 leading-relaxed mt-2 mb-7">
+              {opening.description}
+            </p>
+
+            <button
+              type="button"
+              onClick={() => setIsPaywallOpen(true)}
+              className="w-full h-11 rounded-xl bg-[#c29b78] hover:bg-[#d4b08f] text-[#0a0908] text-sm font-bold flex items-center justify-center gap-2 transition-colors cursor-pointer"
+            >
+              <Crown className="w-4 h-4" strokeWidth={2.2} />
+              <span>Unlock All Openings with Pro</span>
+            </button>
+
             <Link
               href="/openings"
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#12100e]/80 backdrop-blur-md border border-white/10 text-xs font-semibold text-zinc-300 hover:text-[#c29b78] hover:border-[#c29b78]/35 transition-colors"
+              className="inline-flex items-center justify-center mt-4 text-xs text-zinc-500 hover:text-zinc-300 transition-colors"
             >
-              <ArrowLeft className="w-3.5 h-3.5" />
-              <span>Openings</span>
+              Back to free openings
             </Link>
+          </div>
+        </div>
 
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#12100e]/80 border border-white/10 text-[11px] font-mono text-[#c29b78] font-bold">
-              {masteredCountForOpening}/{opening.lines.length} mastered
-            </span>
+        <QuotaPaywallModal
+          isOpen={isPaywallOpen}
+          onClose={() => setIsPaywallOpen(false)}
+          onUpgradeComplete={async () => {
+            await refreshSubscription();
+            readAccount();
+            setIsPaywallOpen(false);
+          }}
+          userId={account?.id}
+          resetsInMs={0}
+          reason="openings"
+        />
+      </div>
+    );
+  }
+
+  // Single unobtrusive 1-line strip content
+  const stripText =
+    completionState === "none" && statusMessage
+      ? statusMessage
+      : coachingNote
+      ? `${coachingNote.san}: ${coachingNote.note}`
+      : isPlayerTurn
+      ? `Your move as ${opening.side === "w" ? "White" : "Black"}`
+      : completionState === "none"
+      ? "Opponent replying..."
+      : null;
+
+  return (
+    <div className="min-h-screen w-full bg-[#0a0908] text-[#f5f5f5] selection:bg-[#c29b78] selection:text-[#0a0908]">
+      <div className="max-w-md mx-auto px-4 pt-6 sm:pt-8 pb-28">
+        {/* Sleek Single-Row Top Bar */}
+        <header className="relative z-20 flex items-center justify-between gap-3 mb-4">
+          <div className="flex items-center gap-1.5 min-w-0">
+            <Link
+              href="/openings"
+              aria-label="Back to Openings"
+              className="inline-flex items-center justify-center w-8 h-8 -ml-1.5 rounded-full text-zinc-400 hover:text-[#f5f5f5] hover:bg-white/[0.06] transition-colors shrink-0"
+            >
+              <ChevronLeft className="w-5 h-5" />
+            </Link>
+            <h1 className="text-base sm:text-lg font-semibold tracking-tight text-[#f5f5f5] truncate">
+              {opening.name}
+            </h1>
           </div>
 
-          <div className="flex items-start justify-between gap-2">
-            <div>
-              <div className="flex items-center gap-2 mb-1">
-                <h1 className="text-xl font-black tracking-tight text-white">
-                  {opening.name}
-                </h1>
-                <span className="px-1.5 py-0.5 rounded bg-[#c29b78]/12 border border-[#c29b78]/25 font-mono text-[10px] font-bold text-[#c29b78]">
-                  {opening.eco}
-                </span>
-              </div>
-              <div className="flex items-center gap-2 text-[11px] text-zinc-400">
-                <span className="inline-flex items-center gap-1.5 font-medium text-zinc-300">
-                  <SideSwatch side={opening.side} />
-                  Playing as {opening.side === "w" ? "White" : "Black"}
-                </span>
-                <span className="text-zinc-700">|</span>
-                <span>{opening.difficulty}</span>
-              </div>
-            </div>
+          {/* Compact Line Selector Pill / Dropdown */}
+          <div ref={lineMenuRef} className="relative shrink-0">
+            <button
+              type="button"
+              onClick={() => setIsLineMenuOpen((prev) => !prev)}
+              aria-expanded={isLineMenuOpen}
+              className="inline-flex items-center gap-1.5 h-8 px-3 rounded-full bg-white/[0.06] hover:bg-white/[0.1] border border-white/[0.09] text-xs font-medium text-zinc-200 transition-colors cursor-pointer max-w-[190px]"
+            >
+              <span className="truncate">
+                Line {selectedLineIndex + 1} of {opening.lines.length}
+              </span>
+              <span
+                aria-hidden="true"
+                className="w-1 h-1 rounded-full bg-zinc-500 shrink-0"
+              />
+              <span className="truncate text-[#c29b78]">{activeLine.name}</span>
+              <ChevronDown
+                className={`w-3.5 h-3.5 text-zinc-400 shrink-0 transition-transform ${
+                  isLineMenuOpen ? "rotate-180" : ""
+                }`}
+              />
+            </button>
+
+            <AnimatePresence>
+              {isLineMenuOpen && (
+                <motion.div
+                  initial={{ opacity: 0, y: 6, scale: 0.98 }}
+                  animate={{ opacity: 1, y: 0, scale: 1 }}
+                  exit={{ opacity: 0, y: 4, scale: 0.98 }}
+                  transition={{ duration: 0.14 }}
+                  className="absolute right-0 mt-2 w-60 rounded-xl bg-[#141210]/95 backdrop-blur-xl border border-white/12 shadow-[0_16px_40px_rgba(0,0,0,0.75)] py-1 z-30"
+                >
+                  {opening.lines.map((line, idx) => {
+                    const isSelected = idx === selectedLineIndex;
+                    const isMastered = masteredIds.includes(line.id);
+                    return (
+                      <button
+                        key={line.id}
+                        type="button"
+                        onClick={() => {
+                          setSelectedLineIndex(idx);
+                          setIsLineMenuOpen(false);
+                        }}
+                        className={`w-full px-3.5 py-2.5 flex items-center justify-between gap-2 text-left text-xs transition-colors cursor-pointer ${
+                          isSelected
+                            ? "bg-white/[0.08] text-[#f5f5f5]"
+                            : "text-zinc-400 hover:bg-white/[0.04] hover:text-zinc-200"
+                        }`}
+                      >
+                        <span className="truncate">
+                          <span className="font-mono text-zinc-500 mr-2">{idx + 1}.</span>
+                          {line.name}
+                        </span>
+                        {isMastered && (
+                          <CheckCircle2 className="w-3.5 h-3.5 text-[#c29b78] shrink-0" />
+                        )}
+                      </button>
+                    );
+                  })}
+                </motion.div>
+              )}
+            </AnimatePresence>
           </div>
         </header>
-
-        {/* Line Selector Strip */}
-        <div
-          role="tablist"
-          aria-label="Opening variations"
-          className="flex items-center gap-2 overflow-x-auto pb-2 mb-3 scrollbar-none"
-        >
-          {opening.lines.map((line, idx) => {
-            const isSelected = idx === selectedLineIndex;
-            const isMastered = hasMounted && masteredIds.includes(line.id);
-            return (
-              <button
-                key={line.id}
-                role="tab"
-                type="button"
-                aria-selected={isSelected}
-                onClick={() => setSelectedLineIndex(idx)}
-                className={`shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold transition-all cursor-pointer border ${
-                  isSelected
-                    ? "bg-[#c29b78]/20 text-[#f5f5f5] border-[#c29b78]/50 shadow-[0_0_16px_rgba(194,155,120,0.18)]"
-                    : "bg-[#12100e]/80 text-zinc-400 border-white/10 hover:text-zinc-200 hover:border-white/20"
-                }`}
-              >
-                {isMastered && (
-                  <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
-                )}
-                <span>{line.name}</span>
-              </button>
-            );
-          })}
-        </div>
-
-        {/* Turn & Progress Status Bar */}
-        <div className="flex items-center justify-between gap-2 mb-2.5 px-1">
-          <div className="flex items-center gap-2 text-xs">
-            <span
-              className={`w-2 h-2 rounded-full ${
-                completionState === "clean"
-                  ? "bg-emerald-400"
-                  : completionState === "mistakes"
-                  ? "bg-amber-400"
-                  : isPlayerTurn
-                  ? "bg-[#c29b78] animate-pulse"
-                  : "bg-zinc-500"
-              }`}
-            />
-            <span className="font-semibold text-zinc-200">
-              {completionState === "clean"
-                ? "Line Mastered"
-                : completionState === "mistakes"
-                ? "Run Again Cleanly"
-                : isPlayerTurn
-                ? `Your move (${opening.side === "w" ? "White" : "Black"})`
-                : "Opponent replying..."}
-            </span>
-            {hadMistake && completionState === "none" && (
-              <span className="px-1.5 py-0.5 rounded bg-rose-500/12 border border-rose-500/25 text-[10px] font-semibold text-rose-400">
-                Mistake
-              </span>
-            )}
-            {isCurrentLineMastered && completionState === "none" && (
-              <span className="px-1.5 py-0.5 rounded bg-emerald-500/12 border border-emerald-500/25 text-[10px] font-semibold text-emerald-400">
-                Mastered
-              </span>
-            )}
-          </div>
-
-          <span className="font-mono text-[11px] text-zinc-400">
-            {moveIndex}/{totalPlies} plies
-          </span>
-        </div>
-
-        {/* Thin progress track */}
-        <div className="h-1 w-full rounded-full bg-white/[0.06] overflow-hidden mb-3">
-          <motion.div
-            initial={false}
-            animate={{ width: `${progressPct}%` }}
-            transition={{ type: "spring", stiffness: 300, damping: 30 }}
-            className={`h-full rounded-full ${
-              completionState === "clean"
-                ? "bg-emerald-400"
-                : hadMistake
-                ? "bg-amber-400"
-                : "bg-[#c29b78]"
-            }`}
-          />
-        </div>
 
         {/* Interactive Chessboard */}
         <div
@@ -608,110 +652,130 @@ export function OpeningTrainer({ opening }: { opening: Opening }) {
             isWrongFlash
               ? "border-rose-500/80"
               : completionState === "clean"
-              ? "border-emerald-500/50"
-              : "border-white/15"
+              ? "border-[#c29b78]/60"
+              : "border-white/[0.09]"
           } ${isShaking ? "animate-board-shake" : ""}`}
         >
-          {hasMounted ? (
-            <Chessboard
-              options={{
-                id: `opening-trainer-${opening.slug}-${activeLine.id}`,
-                position: fen,
-                boardOrientation,
-                allowDragging: isPlayerTurn,
-                dragActivationDistance: 5,
-                canDragPiece: ({ piece }) =>
-                  isPlayerTurn && piece.pieceType.startsWith(opening.side),
-                onPieceDrop: ({ sourceSquare, targetSquare }) => {
-                  if (!targetSquare) return false;
-                  return attemptUserMove(sourceSquare as Square, targetSquare as Square);
-                },
-                onPieceClick: ({ square }) => {
-                  if (square) handleSquareClick(square as Square);
-                },
-                onSquareClick: ({ square }) => {
-                  handleSquareClick(square as Square);
-                },
-                squareStyles: customSquareStyles,
-                animationDurationInMs: 220,
-                showNotation: true,
-                darkSquareStyle: { backgroundColor: boardTheme.dark },
-                lightSquareStyle: { backgroundColor: boardTheme.light },
-                darkSquareNotationStyle: {
-                  color: boardTheme.light,
-                  fontWeight: 700,
-                },
-                lightSquareNotationStyle: {
-                  color: boardTheme.dark,
-                  fontWeight: 700,
-                },
-                boardStyle: { borderRadius: "0px" },
-                dropSquareStyle: {
-                  boxShadow: "inset 0 0 1px 3px rgba(194, 155, 120, 0.9)",
-                },
-                arrows: hintArrows,
-                arrowOptions: {
-                  ...defaultArrowOptions,
-                  color: "#c29b78",
-                },
-              }}
-            />
-          ) : (
-            <div className="w-full h-full bg-[#12100e] flex items-center justify-center">
-              <div className="w-8 h-8 rounded-full border-2 border-[#c29b78] border-t-transparent animate-spin" />
-            </div>
-          )}
+          <Chessboard
+            options={{
+              id: `opening-trainer-${opening.slug}-${activeLine.id}`,
+              position: fen,
+              boardOrientation,
+              allowDragging: isPlayerTurn,
+              dragActivationDistance: 5,
+              canDragPiece: ({ piece }) =>
+                isPlayerTurn && piece.pieceType.startsWith(opening.side),
+              onPieceDrop: ({ sourceSquare, targetSquare }) => {
+                if (!targetSquare) return false;
+                return attemptUserMove(sourceSquare as Square, targetSquare as Square);
+              },
+              onPieceClick: ({ square }) => {
+                if (square) handleSquareClick(square as Square);
+              },
+              onSquareClick: ({ square }) => {
+                handleSquareClick(square as Square);
+              },
+              squareStyles: customSquareStyles,
+              animationDurationInMs: 220,
+              showNotation: true,
+              darkSquareStyle: { backgroundColor: boardTheme.dark },
+              lightSquareStyle: { backgroundColor: boardTheme.light },
+              darkSquareNotationStyle: {
+                color: boardTheme.light,
+                fontWeight: 700,
+              },
+              lightSquareNotationStyle: {
+                color: boardTheme.dark,
+                fontWeight: 700,
+              },
+              boardStyle: { borderRadius: "0px" },
+              dropSquareStyle: {
+                boxShadow: "inset 0 0 1px 3px rgba(194, 155, 120, 0.9)",
+              },
+              arrows: hintArrows,
+              arrowOptions: {
+                ...defaultArrowOptions,
+                color: "#c29b78",
+              },
+            }}
+          />
         </div>
 
-        {/* Feedback / Completion Banner */}
+        {/* Single Unobtrusive Coaching / Status Line + Minimal Reset */}
+        {completionState === "none" && (
+          <div className="mt-3.5 flex items-center justify-between gap-3 px-1">
+            <div className="flex items-center gap-2 min-w-0">
+              {consecutiveMisses >= 2 && statusMessage ? (
+                <Lightbulb className="w-3.5 h-3.5 text-[#c29b78] shrink-0" />
+              ) : statusMessage ? (
+                <AlertCircle className="w-3.5 h-3.5 text-rose-400 shrink-0" />
+              ) : null}
+              <p
+                className={`text-sm truncate ${
+                  statusMessage && consecutiveMisses < 2
+                    ? "text-rose-300"
+                    : "text-neutral-300"
+                }`}
+              >
+                {stripText}
+              </p>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => resetLine(false)}
+              aria-label="Reset line"
+              className="inline-flex items-center gap-1 text-xs text-zinc-500 hover:text-[#f5f5f5] transition-colors shrink-0 cursor-pointer"
+            >
+              <RotateCcw className="w-3.5 h-3.5" />
+              <span>Reset</span>
+            </button>
+          </div>
+        )}
+
+        {/* Completion Action Strip */}
         <AnimatePresence mode="wait">
           {completionState === "clean" && (
             <motion.div
               key="complete-clean"
-              initial={{ opacity: 0, y: 10 }}
+              initial={{ opacity: 0, y: 6 }}
               animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -6 }}
-              className="mt-4 p-4 rounded-2xl bg-emerald-500/10 border border-emerald-500/30 backdrop-blur-xl"
+              exit={{ opacity: 0, y: -4 }}
+              className="mt-4 flex items-center justify-between gap-3 px-4 py-3 rounded-xl bg-[#11100e]/90 border border-[#c29b78]/30"
             >
-              <div className="flex items-start gap-3 mb-3">
-                <div className="w-9 h-9 rounded-xl bg-emerald-500/20 border border-emerald-500/35 flex items-center justify-center text-emerald-400 shrink-0">
-                  <Trophy className="w-4 h-4" />
-                </div>
-                <div>
-                  <h2 className="text-sm font-bold text-white">Line Mastered</h2>
-                  <p className="text-xs text-zinc-300 mt-0.5 leading-relaxed">
-                    Clean run on <span className="font-semibold text-white">{activeLine.name}</span>.
-                    Saved to your repertoire progress.
-                  </p>
-                </div>
+              <div className="flex items-center gap-2 min-w-0">
+                <CheckCircle2 className="w-4 h-4 text-[#c29b78] shrink-0" />
+                <span className="text-sm text-neutral-200 truncate">
+                  Line mastered cleanly
+                </span>
               </div>
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-2 shrink-0">
+                <button
+                  type="button"
+                  onClick={() => resetLine(false)}
+                  aria-label="Replay line"
+                  className="h-8 px-2.5 rounded-lg text-xs text-zinc-400 hover:text-[#f5f5f5] transition-colors cursor-pointer"
+                >
+                  <RotateCcw className="w-3.5 h-3.5" />
+                </button>
                 {nextLineIndex !== null ? (
                   <button
                     type="button"
                     onClick={() => setSelectedLineIndex(nextLineIndex)}
-                    className="flex-1 h-10 rounded-xl bg-[#c29b78] hover:bg-[#d4b08f] text-[#0a0908] text-xs font-bold flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+                    className="h-8 px-3.5 rounded-lg bg-[#c29b78] hover:bg-[#d4b08f] text-[#0a0908] text-xs font-bold inline-flex items-center gap-1 transition-colors cursor-pointer"
                   >
                     <span>Next Line</span>
-                    <ArrowRight className="w-3.5 h-3.5 stroke-[2.5]" />
+                    <ArrowRight className="w-3.5 h-3.5" />
                   </button>
                 ) : (
                   <Link
                     href="/openings"
-                    className="flex-1 h-10 rounded-xl bg-[#c29b78] hover:bg-[#d4b08f] text-[#0a0908] text-xs font-bold flex items-center justify-center gap-1.5 transition-colors"
+                    className="h-8 px-3.5 rounded-lg bg-[#c29b78] hover:bg-[#d4b08f] text-[#0a0908] text-xs font-bold inline-flex items-center gap-1 transition-colors"
                   >
-                    <Sparkles className="w-3.5 h-3.5" />
-                    <span>All Openings</span>
+                    <span>Done</span>
+                    <ArrowRight className="w-3.5 h-3.5" />
                   </Link>
                 )}
-                <button
-                  type="button"
-                  onClick={() => resetLine(false)}
-                  className="h-10 px-3.5 rounded-xl bg-white/[0.06] hover:bg-white/[0.1] border border-white/12 text-zinc-200 text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
-                >
-                  <RotateCcw className="w-3.5 h-3.5" />
-                  <span>Replay</span>
-                </button>
               </div>
             </motion.div>
           )}
@@ -719,148 +783,25 @@ export function OpeningTrainer({ opening }: { opening: Opening }) {
           {completionState === "mistakes" && (
             <motion.div
               key="complete-mistakes"
-              initial={{ opacity: 0, y: 10 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -6 }}
-              className="mt-4 p-4 rounded-2xl bg-amber-500/10 border border-amber-500/30 backdrop-blur-xl"
-            >
-              <div className="flex items-start gap-3 mb-3">
-                <div className="w-9 h-9 rounded-xl bg-amber-500/15 border border-amber-500/30 flex items-center justify-center text-amber-300 shrink-0">
-                  <AlertCircle className="w-4 h-4" />
-                </div>
-                <div>
-                  <h2 className="text-sm font-bold text-white">Almost Mastered</h2>
-                  <p className="text-xs text-zinc-300 mt-0.5 leading-relaxed">
-                    Line complete with mistakes — run it again cleanly to master.
-                  </p>
-                </div>
-              </div>
-              <div className="flex items-center gap-2">
-                <button
-                  type="button"
-                  onClick={() => resetLine(false)}
-                  className="flex-1 h-10 rounded-xl bg-[#c29b78] hover:bg-[#d4b08f] text-[#0a0908] text-xs font-bold flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
-                >
-                  <RotateCcw className="w-3.5 h-3.5 stroke-[2.5]" />
-                  <span>Run Again Cleanly</span>
-                </button>
-                {nextLineIndex !== null && (
-                  <button
-                    type="button"
-                    onClick={() => setSelectedLineIndex(nextLineIndex)}
-                    className="h-10 px-3.5 rounded-xl bg-white/[0.06] hover:bg-white/[0.1] border border-white/12 text-zinc-200 text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
-                  >
-                    <span>Skip</span>
-                    <ArrowRight className="w-3.5 h-3.5" />
-                  </button>
-                )}
-              </div>
-            </motion.div>
-          )}
-
-          {completionState === "none" && statusMessage && (
-            <motion.div
-              key={`status-${consecutiveMisses}`}
               initial={{ opacity: 0, y: 6 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -4 }}
-              className={`mt-3.5 px-3.5 py-2.5 rounded-xl border flex items-center gap-2 text-xs ${
-                consecutiveMisses >= 2
-                  ? "bg-[#c29b78]/12 border-[#c29b78]/35 text-[#e6c9a8]"
-                  : "bg-rose-500/10 border-rose-500/30 text-rose-300"
-              }`}
+              className="mt-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 px-4 py-3 rounded-xl bg-[#11100e]/90 border border-white/12"
             >
-              {consecutiveMisses >= 2 ? (
-                <Lightbulb className="w-4 h-4 text-[#c29b78] shrink-0" />
-              ) : (
-                <AlertCircle className="w-4 h-4 text-rose-400 shrink-0" />
-              )}
-              <span>{statusMessage}</span>
+              <p className="text-sm text-neutral-300">
+                Line complete with mistakes — run it again cleanly to master.
+              </p>
+              <button
+                type="button"
+                onClick={() => resetLine(false)}
+                className="h-8 px-3.5 rounded-lg bg-[#c29b78] hover:bg-[#d4b08f] text-[#0a0908] text-xs font-bold inline-flex items-center justify-center gap-1.5 transition-colors shrink-0 cursor-pointer"
+              >
+                <RotateCcw className="w-3.5 h-3.5" />
+                <span>Retry</span>
+              </button>
             </motion.div>
           )}
         </AnimatePresence>
-
-        {/* Coaching Note Card */}
-        <AnimatePresence mode="wait">
-          {coachingNote && (
-            <motion.div
-              key={`note-${coachingNote.san}-${moveIndex}`}
-              initial={{ opacity: 0, y: 6 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -4 }}
-              className="mt-3 p-3.5 rounded-2xl bg-[#12100e]/85 backdrop-blur-xl border border-[#c29b78]/25 shadow-[inset_0_1px_0_rgba(255,255,255,0.06)]"
-            >
-              <div className="flex items-start gap-2.5">
-                <div className="w-7 h-7 rounded-lg bg-[#c29b78]/15 border border-[#c29b78]/30 flex items-center justify-center text-[#c29b78] shrink-0 mt-0.5">
-                  <BookOpen className="w-3.5 h-3.5" />
-                </div>
-                <div className="min-w-0">
-                  <div className="text-[10px] font-bold uppercase tracking-wider text-[#c29b78] mb-0.5">
-                    Coaching Note — <span className="font-mono">{coachingNote.san}</span>
-                  </div>
-                  <p className="text-xs text-zinc-200 leading-relaxed">
-                    {coachingNote.note}
-                  </p>
-                </div>
-              </div>
-            </motion.div>
-          )}
-        </AnimatePresence>
-
-        {/* Move History & Controls */}
-        <div className="mt-3.5 p-3.5 rounded-2xl bg-[#12100e]/75 backdrop-blur-xl border border-white/10">
-          <div className="flex items-center justify-between gap-2 mb-2.5">
-            <span className="text-[11px] font-bold uppercase tracking-wider text-zinc-400">
-              Move Sequence
-            </span>
-            <button
-              type="button"
-              onClick={() => resetLine(false)}
-              className="inline-flex items-center gap-1 text-[11px] font-semibold text-zinc-400 hover:text-[#c29b78] transition-colors cursor-pointer"
-            >
-              <RotateCcw className="w-3 h-3" />
-              <span>Reset</span>
-            </button>
-          </div>
-
-          {movePairs.length === 0 ? (
-            <p className="text-xs text-zinc-500 font-mono">
-              {opening.side === "w"
-                ? "Play White's opening move to begin."
-                : "Waiting for White's opening move..."}
-            </p>
-          ) : (
-            <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 font-mono text-xs">
-              {movePairs.map((pair) => (
-                <div key={pair.moveNumber} className="flex items-center gap-1">
-                  <span className="text-zinc-600">{pair.moveNumber}.</span>
-                  {pair.white && (
-                    <span
-                      className={`px-1.5 py-0.5 rounded ${
-                        pair.wIdx === moveIndex - 1
-                          ? "bg-[#c29b78]/20 text-[#e6c9a8] font-bold"
-                          : "text-zinc-200"
-                      }`}
-                    >
-                      {pair.white}
-                    </span>
-                  )}
-                  {pair.black && (
-                    <span
-                      className={`px-1.5 py-0.5 rounded ${
-                        pair.bIdx === moveIndex - 1
-                          ? "bg-[#c29b78]/20 text-[#e6c9a8] font-bold"
-                          : "text-zinc-300"
-                      }`}
-                    >
-                      {pair.black}
-                    </span>
-                  )}
-                </div>
-              ))}
-            </div>
-          )}
-        </div>
       </div>
     </div>
   );

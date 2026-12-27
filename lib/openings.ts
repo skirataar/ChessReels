@@ -12,6 +12,7 @@ export interface Opening {
   side: "w" | "b";
   difficulty: "Beginner" | "Intermediate" | "Club";
   description: string;
+  isFree?: boolean;
   lines: OpeningLine[];
 }
 
@@ -23,6 +24,7 @@ export const OPENINGS: Opening[] = [
     eco: "C50",
     side: "w",
     difficulty: "Beginner",
+    isFree: true,
     description:
       "A timeless king's pawn opening targeting f7 with rapid piece development and direct central control.",
     lines: [
@@ -81,6 +83,7 @@ export const OPENINGS: Opening[] = [
     eco: "D02",
     side: "w",
     difficulty: "Beginner",
+    isFree: true,
     description:
       "A rock-solid universal system built around Bf4 and a resilient pawn pyramid on d4-e3-c3.",
     lines: [
@@ -128,6 +131,7 @@ export const OPENINGS: Opening[] = [
     eco: "D06",
     side: "w",
     difficulty: "Intermediate",
+    isFree: false,
     description:
       "The cornerstone of classical chess: offer the c-pawn to fight for full central dominance.",
     lines: [
@@ -177,6 +181,7 @@ export const OPENINGS: Opening[] = [
     eco: "B10",
     side: "b",
     difficulty: "Beginner",
+    isFree: true,
     description:
       "A resilient, ultra-reliable answer to 1.e4 that prepares ...d5 while keeping the light-squared bishop free.",
     lines: [
@@ -224,6 +229,7 @@ export const OPENINGS: Opening[] = [
     eco: "B20",
     side: "b",
     difficulty: "Club",
+    isFree: false,
     description:
       "The fiercest fighting reply to 1.e4: create immediate asymmetry and seize counterplay along the c-file.",
     lines: [
@@ -283,6 +289,7 @@ export const OPENINGS: Opening[] = [
     eco: "E60",
     side: "b",
     difficulty: "Intermediate",
+    isFree: false,
     description:
       "Invite White to occupy the center early, then shatter it with a coiled fianchetto bishop and timely pawn breaks.",
     lines: [
@@ -335,4 +342,8 @@ export function getOpeningsBySide(side: "w" | "b"): Opening[] {
 
 export function getTotalLinesCount(opening: Opening): number {
   return opening.lines.length;
+}
+
+export function isOpeningUnlocked(opening: Opening, isPro: boolean): boolean {
+  return isPro || opening.isFree === true;
 }

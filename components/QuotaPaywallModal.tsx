@@ -37,7 +37,7 @@ interface QuotaPaywallModalProps {
   resetsInMs: number;
   limit?: number;
   windowHours?: number;
-  reason?: "quota" | "practice";
+  reason?: "quota" | "practice" | "openings";
   onWatchAd?: () => void;
 }
 
@@ -752,7 +752,7 @@ export function QuotaPaywallModal({
           <div className="flex items-center gap-3">
             <div className="relative shrink-0">
               <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-[#e2c3a4] via-[#c29b78] to-[#8a6849] flex items-center justify-center text-[#0a0908] shadow-lg shadow-[#c29b78]/20">
-                {reason === "practice" ? (
+                {reason === "practice" || reason === "openings" ? (
                   <Crown className="w-6 h-6" strokeWidth={2} />
                 ) : (
                   <Clock className="w-6 h-6" strokeWidth={2} />
@@ -769,11 +769,17 @@ export function QuotaPaywallModal({
                 <span>DoomChess Pro</span>
               </div>
               <h2 className="text-xl font-black tracking-tight text-white leading-tight">
-                {reason === "practice" ? "Unlock Practice Mode" : "Energy Depleted"}
+                {reason === "practice"
+                  ? "Unlock Practice Mode"
+                  : reason === "openings"
+                  ? "Unlock All Openings"
+                  : "Energy Depleted"}
               </h2>
               <p className="text-[11px] text-zinc-400 leading-relaxed mt-0.5">
                 {reason === "practice"
                   ? "Custom tactical themes, unranked drills, and unlimited training."
+                  : reason === "openings"
+                  ? "Access the full opening repertoire, every variation, and guided drills."
                   : `Free members get ${limit} puzzles every ${windowHours}h. Upgrade for Infinite Charge.`}
               </p>
             </div>
@@ -1003,7 +1009,7 @@ export function QuotaPaywallModal({
             onClick={onClose}
             className="w-full py-2 rounded-xl bg-transparent hover:bg-white/[0.04] text-zinc-500 hover:text-zinc-300 font-semibold text-[11px] transition-colors cursor-pointer"
           >
-            {reason === "practice" ? "Maybe later" : "Wait for full charge"}
+            {reason === "practice" || reason === "openings" ? "Maybe later" : "Wait for full charge"}
           </button>
 
           <div className="flex items-center justify-center gap-1.5 text-[9px] text-zinc-600 pt-0.5">
