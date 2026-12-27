@@ -58,7 +58,7 @@ export const opening: Opening = {
     },
     {
       id: "pirc-c5-strike",
-      name: "Instant ...c5 Break",
+      name: "Instant c5 Break",
       moves: ["e4", "d6", "d4", "Nf6", "Nc3", "g6", "Nf3", "Bg7", "Be2", "O-O", "O-O", "c5"],
       notes: {
         11: "Attack d4 straight away to prevent White from keeping a tranquil center.",
@@ -66,7 +66,7 @@ export const opening: Opening = {
     },
     {
       id: "austrian-c5-counter",
-      name: "Austrian vs ...c5",
+      name: "Austrian vs c5",
       moves: ["e4", "d6", "d4", "Nf6", "Nc3", "g6", "f4", "Bg7", "Nf3", "c5", "dxc5", "Qa5"],
       notes: {
         9: "Counterattack White's broad center before they play Bd3 and O-O.",
@@ -84,7 +84,7 @@ export const opening: Opening = {
     },
     {
       id: "austrian-e5-strike",
-      name: "Austrian vs ...O-O & e5",
+      name: "Austrian vs O-O & e5",
       moves: ["e4", "d6", "d4", "Nf6", "Nc3", "g6", "f4", "Bg7", "Nf3", "O-O", "e5", "Nfd7"],
       notes: {
         11: "Retreat toward d7 to undermine White's center with ...c5.",
@@ -92,7 +92,7 @@ export const opening: Opening = {
     },
     {
       id: "austrian-dragon-c5",
-      name: "Austrian Dragon (...Na6, ...c5)",
+      name: "Austrian Dragon (Na6, c5)",
       moves: ["e4", "d6", "d4", "Nf6", "Nc3", "g6", "f4", "Bg7", "Nf3", "O-O", "Be2", "c5", "dxc5", "Qa5"],
       notes: {
         11: "Smash d4 immediately once White chooses the quieter Be2.",
@@ -101,7 +101,7 @@ export const opening: Opening = {
     },
     {
       id: "classical-bg4-plan",
-      name: "Classical (...Bg4 Counterplay)",
+      name: "Classical (Bg4 Counterplay)",
       moves: ["e4", "d6", "d4", "Nf6", "Nc3", "g6", "Nf3", "Bg7", "Be2", "O-O", "O-O", "Bg4"],
       notes: {
         11: "Pin the f3 knight immediately to increase pressure on d4.",
@@ -109,7 +109,7 @@ export const opening: Opening = {
     },
     {
       id: "pirc-czech-c6",
-      name: "Czech Pirc (...c6, ...Nbd7)",
+      name: "Czech Pirc (c6, Nbd7)",
       moves: ["e4", "d6", "d4", "Nf6", "Nc3", "c6", "Nf3", "Bg4", "h3", "Bxf3", "Qxf3", "e5"],
       notes: {
         5: "Keep the center flexible and dodge early e5 tempos.",
@@ -118,7 +118,7 @@ export const opening: Opening = {
     },
     {
       id: "pirc-150-qa5",
-      name: "150 Attack vs ...a6 & ...b5",
+      name: "150 Attack vs a6 & b5",
       moves: ["e4", "d6", "d4", "Nf6", "Nc3", "g6", "Be3", "Bg7", "Qd2", "c6", "f3", "b5"],
       notes: {
         11: "Race down the queenside immediately before White lands Bh6.",
@@ -134,7 +134,7 @@ export const opening: Opening = {
     },
     {
       id: "pirc-be3-e5",
-      name: "Meeting Be3 with ...e5",
+      name: "Meeting Be3 with e5",
       moves: ["e4", "d6", "d4", "Nf6", "Nc3", "g6", "Be3", "Bg7", "Qd2", "O-O", "Nf3", "e5"],
       notes: {
         11: "Challenge the center right away before White locks in f3 and Bh6.",

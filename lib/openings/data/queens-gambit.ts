@@ -116,7 +116,7 @@ export const opening: Opening = {
     },
     {
       id: "qgd-tartakower",
-      name: "Against Tartakower (...b6)",
+      name: "Against Tartakower (b6)",
       moves: ["d4", "d5", "c4", "e6", "Nc3", "Nf6", "Bg5", "Be7", "e3", "O-O", "Nf3", "h6", "Bh4", "b6", "cxd5"],
       notes: {
         14: "Open the c-file immediately to target the loosened c7 square.",
@@ -140,7 +140,7 @@ export const opening: Opening = {
     },
     {
       id: "qgd-ragozin",
-      name: "Against Ragozin (...Bb4)",
+      name: "Against Ragozin (Bb4)",
       moves: ["d4", "d5", "c4", "e6", "Nc3", "Nf6", "Nf3", "Bb4", "cxd5", "exd5", "Bg5", "h6", "Bh4"],
       notes: {
         8: "Clarify the center early before Black castles cleanly.",
@@ -157,7 +157,7 @@ export const opening: Opening = {
     },
     {
       id: "qgd-austrian-defense",
-      name: "Against Austrian (...c5)",
+      name: "Against Austrian (c5)",
       moves: ["d4", "d5", "c4", "c5", "cxd5", "Nf6", "e4", "Nxe4", "dxc5", "Nxc5", "Nc3"],
       notes: {
         4: "Open the center right away to expose Black's queen.",
@@ -177,7 +177,7 @@ export const opening: Opening = {
     },
     {
       id: "baltic-defense",
-      name: "Meeting Baltic (...Bf5)",
+      name: "Meeting Baltic (Bf5)",
       moves: ["d4", "d5", "c4", "Bf5", "cxd5", "Bxb1", "Rxb1", "Qxd5", "Nf3", "Nc6", "a3"],
       notes: {
         4: "Simplify the center immediately when Black omits pawn defense of d5.",

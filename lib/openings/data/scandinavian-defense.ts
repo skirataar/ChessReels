@@ -12,7 +12,7 @@ export const opening: Opening = {
   lines: [
     {
       id: "qa5-mainline",
-      name: "Mainline (...Qa5)",
+      name: "Mainline (Qa5)",
       moves: ["e4", "d5", "exd5", "Qxd5", "Nc3", "Qa5", "d4", "Nf6", "Nf3", "c6", "Bc4", "Bf5"],
       notes: {
         1: "Challenge e4 straight away on move one.",
@@ -23,7 +23,7 @@ export const opening: Opening = {
     },
     {
       id: "qd6-mainline",
-      name: "Modern ...Qd6 Line",
+      name: "Modern Qd6 Line",
       moves: ["e4", "d5", "exd5", "Qxd5", "Nc3", "Qd6", "d4", "Nf6", "Nf3", "a6", "g3", "Nc6"],
       notes: {
         5: "Tuck the queen on d6 to cover e5 and stay ready to support ...Bg4 or ...e5.",
@@ -32,7 +32,7 @@ export const opening: Opening = {
     },
     {
       id: "modern-nf6",
-      name: "Modern Variation (...Nf6)",
+      name: "Modern Variation (Nf6)",
       moves: ["e4", "d5", "exd5", "Nf6", "d4", "Nxd5", "Nf3", "Bg4", "Be2", "e6", "O-O", "Be7"],
       notes: {
         3: "Delay moving the queen by recapturing smoothly with the knight.",
@@ -51,7 +51,7 @@ export const opening: Opening = {
     },
     {
       id: "qd8-retreat",
-      name: "Ultra-Solid ...Qd8",
+      name: "Ultra-Solid Qd8",
       moves: ["e4", "d5", "exd5", "Qxd5", "Nc3", "Qd8", "d4", "Nf6", "Nf3", "Bg4", "h3", "Bxf3", "Qxf3", "c6"],
       notes: {
         5: "Choose absolute safety where the queen can never be chased again.",
@@ -89,7 +89,7 @@ export const opening: Opening = {
     },
     {
       id: "qa5-bg4-line",
-      name: "Mainline ...Qa5 with ...Bg4",
+      name: "Mainline Qa5 with Bg4",
       moves: ["e4", "d5", "exd5", "Qxd5", "Nc3", "Qa5", "d4", "Nf6", "Nf3", "Bg4", "h3", "Bh5"],
       notes: {
         9: "Pin the f3 knight aggressively to put instant strain on d4.",
@@ -98,7 +98,7 @@ export const opening: Opening = {
     },
     {
       id: "qa5-bc4-bf5-e6",
-      name: "Caro-Kann Shell (...c6, ...Bf5, ...e6)",
+      name: "Caro-Kann Shell (c6, Bf5, e6)",
       moves: ["e4", "d5", "exd5", "Qxd5", "Nc3", "Qa5", "d4", "c6", "Nf3", "Bf5", "Bc4", "e6"],
       notes: {
         9: "Get your light-squared bishop out before closing the pawn chain.",
@@ -107,7 +107,7 @@ export const opening: Opening = {
     },
     {
       id: "qd6-c6-solid",
-      name: "Modern ...Qd6 Solid (...c6)",
+      name: "Modern Qd6 Solid (c6)",
       moves: ["e4", "d5", "exd5", "Qxd5", "Nc3", "Qd6", "d4", "Nf6", "Nf3", "c6", "Ne5", "Nbd7"],
       notes: {
         11: "Challenge White's central outpost knight immediately.",
@@ -151,7 +151,7 @@ export const opening: Opening = {
     },
     {
       id: "scandi-gubinsky-melts",
-      name: "Quiet ...Qd6 vs Bd2",
+      name: "Quiet Qd6 vs Bd2",
       moves: ["e4", "d5", "exd5", "Qxd5", "Nc3", "Qd6", "d4", "Nf6", "Nf3", "a6", "Be2", "Bg4"],
       notes: {
         11: "Develop actively and contest the central d4 square.",
@@ -159,7 +159,7 @@ export const opening: Opening = {
     },
     {
       id: "scandi-qa5-ne5",
-      name: "Meeting Early Ne5 vs ...Qa5",
+      name: "Meeting Early Ne5 vs Qa5",
       moves: ["e4", "d5", "exd5", "Qxd5", "Nc3", "Qa5", "d4", "Nf6", "Nf3", "c6", "Ne5", "Bf5"],
       notes: {
         11: "Develop the bishop smoothly and prepare ...e6 to solidify.",
@@ -167,7 +167,7 @@ export const opening: Opening = {
     },
     {
       id: "scandi-2-e5-bf5",
-      name: "Advance 2.e5 with ...Bf5",
+      name: "Advance 2.e5 with Bf5",
       moves: ["e4", "d5", "e5", "Bf5", "d4", "e6", "Nf3", "c5", "c3", "Nc6"],
       notes: {
         3: "Slip the bishop outside right away before playing ...e6.",

@@ -12,7 +12,7 @@ export const opening: Opening = {
   lines: [
     {
       id: "classical-d5",
-      name: "Classical ...d5 Setup",
+      name: "Classical d5 Setup",
       moves: ["d4", "d5", "Bf4", "Nf6", "e3", "e6", "Nf3", "Bd6", "Bg3", "O-O", "Bd3", "c5", "c3"],
       notes: {
         0: "Stake a claim in the center and prepare a flexible system setup.",
@@ -36,7 +36,7 @@ export const opening: Opening = {
     },
     {
       id: "early-c5-challenge",
-      name: "Early ...c5 Challenge",
+      name: "Early c5 Challenge",
       moves: ["d4", "d5", "Bf4", "c5", "e3", "Nc6", "c3", "Nf6", "Nd2", "Qb6", "Qb3", "c4", "Qc2"],
       notes: {
         4: "Ignore the queenside tension and fortify your d4 pawn.",
@@ -58,7 +58,7 @@ export const opening: Opening = {
     },
     {
       id: "anti-bf5",
-      name: "Mirror ...Bf5 Line",
+      name: "Mirror Bf5 Line",
       moves: ["d4", "d5", "Bf4", "Bf5", "c4", "e6", "Nc3", "Nf6", "Qb3", "Nc6", "Nf3"],
       notes: {
         4: "Punish Black's early ...Bf5 by hitting the undefended b7 and d5 squares.",
@@ -78,7 +78,7 @@ export const opening: Opening = {
     },
     {
       id: "early-nh5-sideline",
-      name: "Meeting ...Nh5",
+      name: "Meeting Nh5",
       moves: ["d4", "Nf6", "Bf4", "d5", "e3", "c5", "c3", "Nc6", "Nd2", "Nh5", "Qxh5", "cxd4"],
       notes: {
         10: "Stay alert for premature ...Nh5 blunders and win the loose knight.",
@@ -105,7 +105,7 @@ export const opening: Opening = {
     },
     {
       id: "rapport-jobava-e6",
-      name: "Jobava vs ...c6 Solid",
+      name: "Jobava vs c6 Solid",
       moves: ["d4", "d5", "Bf4", "Nf6", "Nc3", "c6", "e3", "Bf5", "f3", "e6", "g4", "Bg6", "h4"],
       notes: {
         8: "Prepare a direct kingside pawn storm against Black's early bishop.",
@@ -115,7 +115,7 @@ export const opening: Opening = {
     },
     {
       id: "london-qb6-trade",
-      name: "Early ...Qb6 with Qb3",
+      name: "Early Qb6 with Qb3",
       moves: ["d4", "d5", "Bf4", "c5", "e3", "Qb6", "Nc3", "Nf6", "Nb5", "Na6", "c3", "c4", "a4"],
       notes: {
         6: "Ignore b2 and counterattack c7 directly with knight threats.",
@@ -125,7 +125,7 @@ export const opening: Opening = {
     },
     {
       id: "london-bd6-bh2",
-      name: "H2 Retreat vs ...Bd6",
+      name: "H2 Retreat vs Bd6",
       moves: ["d4", "d5", "Bf4", "Nf6", "e3", "e6", "Nd2", "Bd6", "Bg3", "O-O", "Ngf3", "c5", "c3", "Nc6", "Bd3"],
       notes: {
         8: "Invite Bxg3 hxg3 to open the h-file for your rook.",
@@ -145,7 +145,7 @@ export const opening: Opening = {
     },
     {
       id: "london-b6-plan",
-      name: "Against Queen's Indian ...b6",
+      name: "Against Queen's Indian b6",
       moves: ["d4", "Nf6", "Bf4", "e6", "e3", "b6", "Nf3", "Bb7", "h3", "Be7", "Bd3", "O-O", "O-O"],
       notes: {
         8: "Prevent ...Nh5 exchanges while keeping the h2 sanctuary ready.",
@@ -162,7 +162,7 @@ export const opening: Opening = {
     },
     {
       id: "london-modern-g6",
-      name: "Against Modern ...g6",
+      name: "Against Modern g6",
       moves: ["d4", "g6", "Bf4", "Bg7", "e3", "d6", "Nf3", "Nd7", "Be2", "e5", "dxe5", "dxe5", "Bg3"],
       notes: {
         10: "Simplify the central tension cleanly when Black pushes ...e5.",
@@ -179,7 +179,7 @@ export const opening: Opening = {
     },
     {
       id: "london-slav-setup",
-      name: "Against Slav ...c6 Setup",
+      name: "Against Slav c6 Setup",
       moves: ["d4", "d5", "Bf4", "c6", "e3", "Bf5", "c4", "e6", "Qb3", "Qb6", "c5", "Qxb3", "axb3"],
       notes: {
         6: "Hit the queenside immediately while Black's c8 bishop is away from b7.",

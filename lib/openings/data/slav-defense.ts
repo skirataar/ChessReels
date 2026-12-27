@@ -12,7 +12,7 @@ export const opening: Opening = {
   lines: [
     {
       id: "slav-mainline-bf5",
-      name: "Mainline (...Bf5)",
+      name: "Mainline (Bf5)",
       moves: ["d4", "d5", "c4", "c6", "Nf3", "Nf6", "Nc3", "dxc4", "a4", "Bf5", "e3", "e6", "Bxc4", "Bb4"],
       notes: {
         3: "Reinforce d5 without blocking the c8 bishop.",
@@ -32,7 +32,7 @@ export const opening: Opening = {
     },
     {
       id: "slav-accepted-e6",
-      name: "Quiet Slav (...e6)",
+      name: "Quiet Slav (e6)",
       moves: ["d4", "d5", "c4", "c6", "Nf3", "Nf6", "Nc3", "e6", "e3", "Nbd7", "Bd3", "dxc4", "Bxc4", "b5"],
       notes: {
         11: "Trigger the Meran capture sequence on c4.",
@@ -41,7 +41,7 @@ export const opening: Opening = {
     },
     {
       id: "steiner-slav",
-      name: "Meeting ...dxc4 with ...Bg4",
+      name: "Meeting dxc4 with Bg4",
       moves: ["d4", "d5", "c4", "c6", "Nf3", "Nf6", "Nc3", "dxc4", "a4", "Bg4", "Ne5", "Bh5"],
       notes: {
         9: "Pin the f3 knight immediately if White avoids Bf4 lines.",
@@ -50,7 +50,7 @@ export const opening: Opening = {
     },
     {
       id: "schlechter-slav",
-      name: "Schlechter Slav (...g6)",
+      name: "Schlechter Slav (g6)",
       moves: ["d4", "d5", "c4", "c6", "Nf3", "Nf6", "Nc3", "g6", "e3", "Bg7", "Be2", "O-O"],
       notes: {
         7: "Combine Slav solidity with an active Grunfeld-style fianchetto.",
@@ -59,7 +59,7 @@ export const opening: Opening = {
     },
     {
       id: "chebanenko-slav",
-      name: "Chebanenko Slav (...a6)",
+      name: "Chebanenko Slav (a6)",
       moves: ["d4", "d5", "c4", "c6", "Nf3", "Nf6", "Nc3", "a6", "e3", "b5", "b3", "Bg4"],
       notes: {
         7: "Prepare queenside expansion with ...b5 while keeping all options open.",
@@ -77,7 +77,7 @@ export const opening: Opening = {
     },
     {
       id: "czech-slav",
-      name: "Czech Slav (...Na6)",
+      name: "Czech Slav (Na6)",
       moves: ["d4", "d5", "c4", "c6", "Nf3", "Nf6", "Nc3", "dxc4", "a4", "Bf5", "Nh4", "e6", "Nxf5", "exf5"],
       notes: {
         11: "Stay calm against Nh4; White's doubled pawns leave you gripping e4.",
@@ -93,7 +93,7 @@ export const opening: Opening = {
     },
     {
       id: "slav-meran-mainline",
-      name: "Semi-Slav Meran (...b5, ...a6)",
+      name: "Semi-Slav Meran (b5, a6)",
       moves: ["d4", "d5", "c4", "c6", "Nf3", "Nf6", "Nc3", "e6", "e3", "Nbd7", "Bd3", "dxc4", "Bxc4", "b5", "Bd3", "a6"],
       notes: {
         15: "Prepare ...c5 right away to blow open the queenside.",
@@ -110,7 +110,7 @@ export const opening: Opening = {
     },
     {
       id: "slav-winawer-counter",
-      name: "Winawer Countergambit (...e5)",
+      name: "Winawer Countergambit (e5)",
       moves: ["d4", "d5", "c4", "c6", "Nc3", "e5", "dxe5", "d4", "Ne4", "Qa5+"],
       notes: {
         5: "Surprise White with an energetic central countergambit.",
@@ -144,7 +144,7 @@ export const opening: Opening = {
     },
     {
       id: "slav-e6-c5",
-      name: "Slav ...a6 with ...b5 & ...c5",
+      name: "Slav a6 with b5 & c5",
       moves: ["d4", "d5", "c4", "c6", "Nf3", "Nf6", "Nc3", "a6", "c5", "Nbd7", "Bf4", "Nh5"],
       notes: {
         11: "Hunt down the dark-squared bishop straight away after White locks c5.",

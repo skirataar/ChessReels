@@ -772,45 +772,38 @@ export function OpeningTrainer({ opening }: { opening: Opening }) {
   return (
     <div className="min-h-screen w-full bg-[#0a0908] text-[#f5f5f5] selection:bg-[#c29b78] selection:text-[#0a0908]">
       <div className="max-w-md mx-auto px-4 pt-6 sm:pt-8 pb-28">
-        {/* Sleek Single-Row Top Bar */}
-        <header className="relative z-20 flex items-center justify-between gap-3 mb-2.5">
-          <div className="flex items-center gap-1.5 min-w-0">
-            <Link
-              href="/openings"
-              aria-label="Back to Openings"
-              className="inline-flex items-center justify-center w-8 h-8 -ml-1.5 rounded-full text-zinc-400 hover:text-[#f5f5f5] hover:bg-white/[0.06] transition-colors shrink-0"
-            >
-              <ChevronLeft className="w-5 h-5" />
-            </Link>
-            <h1 className="text-base sm:text-lg font-semibold tracking-tight text-[#f5f5f5] truncate">
-              {opening.name}
-            </h1>
-          </div>
+        {/* Sleek Single-Row Top Bar (Full-width anchor for dropdown) */}
+        <header ref={lineMenuRef} className="relative z-[60] mb-2">
+          <div className="flex items-center justify-between gap-3">
+            <div className="flex items-center gap-1.5 min-w-0">
+              <Link
+                href="/openings"
+                aria-label="Back to Openings"
+                className="inline-flex items-center justify-center w-8 h-8 -ml-1.5 rounded-full text-zinc-400 hover:text-[#f5f5f5] hover:bg-white/[0.06] transition-colors shrink-0"
+              >
+                <ChevronLeft className="w-5 h-5" />
+              </Link>
+              <h1 className="text-base sm:text-lg font-semibold tracking-tight text-[#f5f5f5] truncate">
+                {opening.name}
+              </h1>
+            </div>
 
-          {/* Compact Line Selector Pill / Dropdown */}
-          <div ref={lineMenuRef} className="relative shrink-0">
+            {/* Compact Non-Truncating Line Selector Pill */}
             <button
               type="button"
               onClick={() => setIsLineMenuOpen((prev) => !prev)}
               aria-expanded={isLineMenuOpen}
-              className="inline-flex items-center gap-1.5 h-8 px-3 rounded-full bg-white/[0.06] hover:bg-white/[0.1] border border-white/[0.09] text-xs font-medium text-zinc-200 transition-colors cursor-pointer max-w-[196px]"
+              className="inline-flex items-center gap-1.5 h-8 px-3 rounded-full bg-white/[0.06] hover:bg-white/[0.1] border border-white/[0.12] text-xs font-medium text-zinc-200 transition-colors cursor-pointer whitespace-nowrap shrink-0"
             >
               {isRandomRecall ? (
                 <>
                   <Shuffle className="w-3 h-3 text-[#c29b78] shrink-0" />
-                  <span className="truncate text-[#c29b78]">Random Recall</span>
+                  <span className="text-[#c29b78]">Random Recall</span>
                 </>
               ) : (
-                <>
-                  <span className="truncate">
-                    Line {selectedLineIndex + 1} of {opening.lines.length}
-                  </span>
-                  <span
-                    aria-hidden="true"
-                    className="w-1 h-1 rounded-full bg-zinc-500 shrink-0"
-                  />
-                  <span className="truncate text-[#c29b78]">{activeLine.name}</span>
-                </>
+                <span className="font-mono text-[#e6c9a8]">
+                  Line {selectedLineIndex + 1} / {opening.lines.length}
+                </span>
               )}
               <ChevronDown
                 className={`w-3.5 h-3.5 text-zinc-400 shrink-0 transition-transform ${
@@ -818,87 +811,101 @@ export function OpeningTrainer({ opening }: { opening: Opening }) {
                 }`}
               />
             </button>
-
-            <AnimatePresence>
-              {isLineMenuOpen && (
-                <motion.div
-                  initial={{ opacity: 0, y: 6, scale: 0.98 }}
-                  animate={{ opacity: 1, y: 0, scale: 1 }}
-                  exit={{ opacity: 0, y: 4, scale: 0.98 }}
-                  transition={{ duration: 0.14 }}
-                  className="absolute right-0 mt-2 w-64 rounded-xl bg-[#141210]/95 backdrop-blur-xl border border-white/12 shadow-[0_16px_40px_rgba(0,0,0,0.75)] py-1 z-30 max-h-80 overflow-y-auto"
-                >
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setIsLineMenuOpen(false);
-                      launchNextRandomRecall(selectedLineIndex);
-                    }}
-                    className={`w-full px-3.5 py-2.5 flex items-center justify-between gap-2 text-left text-xs border-b border-white/[0.07] transition-colors cursor-pointer ${
-                      isRandomRecall
-                        ? "bg-[#c29b78]/12 text-[#c29b78] font-medium"
-                        : "text-zinc-300 hover:bg-white/[0.04] hover:text-[#c29b78]"
-                    }`}
-                  >
-                    <span className="inline-flex items-center gap-2">
-                      <Shuffle className="w-3.5 h-3.5 shrink-0" />
-                      <span>Random Recall</span>
-                    </span>
-                    <span className="font-mono text-[10px] text-zinc-500">All lines</span>
-                  </button>
-
-                  {opening.lines.map((line, idx) => {
-                    const isSelected = !isRandomRecall && idx === selectedLineIndex;
-                    const lineStage = getLineStage(progressMap, opening.slug, line.id);
-                    return (
-                      <button
-                        key={line.id}
-                        type="button"
-                        onClick={() => {
-                          setIsRandomRecall(false);
-                          lastInitKeyRef.current = "";
-                          setSelectedLineIndex(idx);
-                          setIsLineMenuOpen(false);
-                        }}
-                        className={`w-full px-3.5 py-2.5 flex items-center justify-between gap-2 text-left text-xs transition-colors cursor-pointer ${
-                          isSelected
-                            ? "bg-white/[0.08] text-[#f5f5f5]"
-                            : "text-zinc-400 hover:bg-white/[0.04] hover:text-zinc-200"
-                        }`}
-                      >
-                        <span className="truncate">
-                          <span className="font-mono text-zinc-500 mr-2">{idx + 1}.</span>
-                          {line.name}
-                        </span>
-                        <StageDots stage={lineStage} />
-                      </button>
-                    );
-                  })}
-                </motion.div>
-              )}
-            </AnimatePresence>
           </div>
+
+          {/* Full-Width Dropdown Panel aligned to board width */}
+          <AnimatePresence>
+            {isLineMenuOpen && (
+              <motion.div
+                initial={{ opacity: 0, y: 6, scale: 0.99 }}
+                animate={{ opacity: 1, y: 0, scale: 1 }}
+                exit={{ opacity: 0, y: 4, scale: 0.99 }}
+                transition={{ duration: 0.14 }}
+                className="absolute left-0 right-0 w-full mt-2 rounded-xl bg-[#141210]/95 backdrop-blur-xl border border-white/15 shadow-2xl py-1.5 z-[60] max-h-[60vh] overflow-y-auto"
+              >
+                <button
+                  type="button"
+                  onClick={() => {
+                    setIsLineMenuOpen(false);
+                    launchNextRandomRecall(selectedLineIndex);
+                  }}
+                  className={`w-full px-4 py-3 flex items-center justify-between gap-3 text-left text-xs border-b border-white/[0.08] transition-colors cursor-pointer ${
+                    isRandomRecall
+                      ? "bg-[#c29b78]/12 text-[#c29b78] font-medium"
+                      : "text-zinc-200 hover:bg-white/[0.05] hover:text-[#c29b78]"
+                  }`}
+                >
+                  <span className="inline-flex items-center gap-2">
+                    <Shuffle className="w-3.5 h-3.5 shrink-0" />
+                    <span>Random Recall</span>
+                  </span>
+                  <span className="font-mono text-[10px] text-zinc-500 shrink-0">
+                    All lines
+                  </span>
+                </button>
+
+                {opening.lines.map((line, idx) => {
+                  const isSelected = !isRandomRecall && idx === selectedLineIndex;
+                  const lineStage = getLineStage(progressMap, opening.slug, line.id);
+                  return (
+                    <button
+                      key={line.id}
+                      type="button"
+                      onClick={() => {
+                        setIsRandomRecall(false);
+                        lastInitKeyRef.current = "";
+                        setSelectedLineIndex(idx);
+                        setIsLineMenuOpen(false);
+                      }}
+                      className={`w-full px-4 py-3 flex items-center justify-between gap-3 text-left text-xs transition-colors cursor-pointer ${
+                        isSelected
+                          ? "bg-white/[0.08] text-[#f5f5f5] font-medium"
+                          : "text-zinc-300 hover:bg-white/[0.05] hover:text-white"
+                      }`}
+                    >
+                      <span className="flex items-center gap-2 min-w-0">
+                        <span className="font-mono text-zinc-500 shrink-0 w-5 text-right">
+                          {idx + 1}.
+                        </span>
+                        <span className="line-clamp-1">{line.name}</span>
+                      </span>
+                      <div className="shrink-0">
+                        <StageDots stage={lineStage} />
+                      </div>
+                    </button>
+                  );
+                })}
+              </motion.div>
+            )}
+          </AnimatePresence>
         </header>
 
-        {/* Minimalist Stage Indicator Row */}
-        <div className="flex items-center justify-between gap-3 px-0.5 mb-3">
-          <div className="flex items-center gap-2 text-xs">
-            <span className="font-mono text-[#c29b78] font-medium">
-              {stageBadge.counter}
-            </span>
-            <span aria-hidden="true" className="w-1 h-1 rounded-full bg-zinc-700" />
-            <span className="text-zinc-300 font-medium">{stageBadge.label}</span>
-            {savedLineStage === 3 && (
-              <>
-                <span aria-hidden="true" className="w-1 h-1 rounded-full bg-zinc-700" />
-                <span className="text-[10px] uppercase tracking-wider text-[#c29b78]">
-                  Mastered
-                </span>
-              </>
-            )}
+        {/* Active Line Name & Minimalist Stage Indicator Row */}
+        <div className="flex items-center justify-between gap-3 px-0.5 mb-2.5">
+          <div className="min-w-0">
+            <div className="text-sm font-medium text-zinc-100 leading-snug line-clamp-1">
+              {activeLine.name}
+            </div>
+            <div className="flex items-center gap-2 text-xs mt-0.5">
+              <span className="font-mono text-[#c29b78] font-medium">
+                {stageBadge.counter}
+              </span>
+              <span aria-hidden="true" className="w-1 h-1 rounded-full bg-zinc-700" />
+              <span className="text-zinc-400">{stageBadge.label}</span>
+              {savedLineStage === 3 && (
+                <>
+                  <span aria-hidden="true" className="w-1 h-1 rounded-full bg-zinc-700" />
+                  <span className="text-[10px] uppercase tracking-wider text-[#c29b78]">
+                    Mastered
+                  </span>
+                </>
+              )}
+            </div>
           </div>
 
-          <StageDots stage={savedLineStage} />
+          <div className="shrink-0 self-end pb-1">
+            <StageDots stage={savedLineStage} />
+          </div>
         </div>
 
         {/* Thin Run Progress Bar */}
@@ -920,9 +927,9 @@ export function OpeningTrainer({ opening }: { opening: Opening }) {
           </div>
         )}
 
-        {/* Interactive Chessboard (Sharp 90-degree corners) */}
+        {/* Interactive Chessboard (Sharp 90-degree corners, isolated stacking context) */}
         <div
-          className={`relative w-full aspect-square rounded-none border shadow-[0_18px_42px_rgba(0,0,0,0.65)] transition-colors ${
+          className={`relative z-0 isolate w-full aspect-square rounded-none border shadow-[0_18px_42px_rgba(0,0,0,0.65)] transition-colors ${
             isWrongFlash
               ? "border-rose-500/80"
               : completionState === "mastered" || completionState === "advanced"

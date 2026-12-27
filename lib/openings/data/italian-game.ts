@@ -59,7 +59,7 @@ export const opening: Opening = {
     },
     {
       id: "polerio-defense",
-      name: "Knight Attack vs ...Na5",
+      name: "Knight Attack vs Na5",
       moves: ["e4", "e5", "Nf3", "Nc6", "Bc4", "Nf6", "Ng5", "d5", "exd5", "Na5", "Bb5+", "c6", "dxc6", "bxc6"],
       notes: {
         6: "Test Black's knowledge of the sharp Two Knights Defense immediately.",
@@ -130,7 +130,7 @@ export const opening: Opening = {
     },
     {
       id: "evans-compromised",
-      name: "Evans Gambit vs ...Be7",
+      name: "Evans Gambit vs Be7",
       moves: ["e4", "e5", "Nf3", "Nc6", "Bc4", "Bc5", "b4", "Bxb4", "c3", "Be7", "d4", "Na5", "Be2", "exd4"],
       notes: {
         10: "Seize the entire center as soon as Black's bishop drops back passively.",
@@ -187,7 +187,7 @@ export const opening: Opening = {
     },
     {
       id: "italian-h6-sideline",
-      name: "Meeting Early ...h6",
+      name: "Meeting Early h6",
       moves: ["e4", "e5", "Nf3", "Nc6", "Bc4", "Bc5", "c3", "Nf6", "d4", "exd4", "e5", "d5", "Bb5", "Ne4", "cxd4"],
       notes: {
         10: "Strike the f6 knight immediately to keep the initiative rolling.",

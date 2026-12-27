@@ -108,7 +108,7 @@ export const opening: Opening = {
     },
     {
       id: "tarrasch-guimard",
-      name: "Tarrasch vs ...c5 Direct",
+      name: "Tarrasch vs c5 Direct",
       moves: ["e4", "e6", "d4", "d5", "Nd2", "c5", "exd5", "exd5", "Ngf3", "Nf6", "Bb5+", "Bd7"],
       notes: {
         5: "Challenge d4 immediately without blocking the c-pawn.",
@@ -117,7 +117,7 @@ export const opening: Opening = {
     },
     {
       id: "tarrasch-open-c5",
-      name: "Tarrasch Open (...c5, Qxd5)",
+      name: "Tarrasch Open (c5, Qxd5)",
       moves: ["e4", "e6", "d4", "d5", "Nd2", "c5", "exd5", "Qxd5", "Ngf3", "cxd4", "Bc4", "Qd6"],
       notes: {
         7: "Recapture actively with the queen to target d4.",
@@ -135,7 +135,7 @@ export const opening: Opening = {
     },
     {
       id: "advance-bd7-solid",
-      name: "Advance with ...Bd7",
+      name: "Advance with Bd7",
       moves: ["e4", "e6", "d4", "d5", "e5", "c5", "c3", "Nc6", "Nf3", "Bd7", "Be2", "Nge7"],
       notes: {
         9: "Avoid early ...Qb6 tactics and prepare ...Nf5 attacking d4.",
@@ -152,7 +152,7 @@ export const opening: Opening = {
     },
     {
       id: "exchange-c5-dynamic",
-      name: "Dynamic Exchange (...c5)",
+      name: "Dynamic Exchange (c5)",
       moves: ["e4", "e6", "d4", "d5", "exd5", "exd5", "c4", "Nf6", "Nc3", "Bb4"],
       notes: {
         9: "Pin c3 aggressively to fight for the d5 square.",
@@ -168,7 +168,7 @@ export const opening: Opening = {
     },
     {
       id: "advance-nh6-plan",
-      name: "Advance Knight Tour (...Nh6)",
+      name: "Advance Knight Tour (Nh6)",
       moves: ["e4", "e6", "d4", "d5", "e5", "c5", "c3", "Nc6", "Nf3", "Nh6", "Bxh6", "gxh6"],
       notes: {
         9: "Head toward f5 to clamp down on d4; doubled h-pawns open the g-file.",

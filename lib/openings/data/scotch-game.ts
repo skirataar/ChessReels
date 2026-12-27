@@ -12,7 +12,7 @@ export const opening: Opening = {
   lines: [
     {
       id: "classical-bc5",
-      name: "Classical Variation (...Bc5)",
+      name: "Classical Variation (Bc5)",
       moves: ["e4", "e5", "Nf3", "Nc6", "d4", "exd4", "Nxd4", "Bc5", "Be3", "Qf6", "c3", "Nge7", "Bc4"],
       notes: {
         4: "Blast open the center immediately on move three.",
@@ -24,7 +24,7 @@ export const opening: Opening = {
     },
     {
       id: "schmidt-variation",
-      name: "Schmidt Variation (...Nf6)",
+      name: "Schmidt Variation (Nf6)",
       moves: ["e4", "e5", "Nf3", "Nc6", "d4", "exd4", "Nxd4", "Nf6", "Nxc6", "bxc6", "e5", "Qe7", "Qe2"],
       notes: {
         8: "Inflict doubled c-pawns right away to damage Black's queenside.",
@@ -53,7 +53,7 @@ export const opening: Opening = {
     },
     {
       id: "early-qh4",
-      name: "Meeting ...Qh4",
+      name: "Meeting Qh4",
       moves: ["e4", "e5", "Nf3", "Nc6", "d4", "exd4", "Nxd4", "Qh4", "Nc3", "Bb4", "Be2", "Qxe4", "Nb5"],
       notes: {
         8: "Defend e4 smoothly with development while setting tactical traps.",
@@ -63,7 +63,7 @@ export const opening: Opening = {
     },
     {
       id: "malaniuk-variation",
-      name: "Meeting ...Bb4+",
+      name: "Meeting Bb4+",
       moves: ["e4", "e5", "Nf3", "Nc6", "d4", "exd4", "Nxd4", "Bb4+", "c3", "Be7", "Nf5", "Bf6", "Ne3"],
       notes: {
         8: "Block the check while preparing a strong central pawn duo.",
@@ -83,7 +83,7 @@ export const opening: Opening = {
     },
     {
       id: "d6-passive-scotch",
-      name: "Against ...d6",
+      name: "Against d6",
       moves: ["e4", "e5", "Nf3", "Nc6", "d4", "d6", "dxe5", "dxe5", "Qxd8+", "Nxd8", "Nxe5"],
       notes: {
         6: "Punish Black's move-order error by opening the d-file immediately.",
@@ -103,7 +103,7 @@ export const opening: Opening = {
     },
     {
       id: "classical-potter",
-      name: "Potter Variation (Be3 vs ...Nf6)",
+      name: "Potter Variation (Be3 vs Nf6)",
       moves: ["e4", "e5", "Nf3", "Nc6", "d4", "exd4", "Nxd4", "Bc5", "Be3", "Qf6", "c3", "Nge7", "Nc2"],
       notes: {
         12: "Sidestep Nxd4 trades and prepare Nbd2 or Bc4 cleanly.",
@@ -121,7 +121,7 @@ export const opening: Opening = {
     },
     {
       id: "scotch-gambit-haxo",
-      name: "Scotch Gambit vs ...Nf6",
+      name: "Scotch Gambit vs Nf6",
       moves: ["e4", "e5", "Nf3", "Nc6", "d4", "exd4", "Bc4", "Nf6", "e5", "d5", "Bb5", "Ne4", "Nxd4"],
       notes: {
         8: "Kick the knight immediately to disrupt Black's setup.",
@@ -131,7 +131,7 @@ export const opening: Opening = {
     },
     {
       id: "scotch-steinitz-f6",
-      name: "Against Steinitz (...Bc5, ...Qf6, ...Nge7)",
+      name: "Against Steinitz (Bc5, Qf6, Nge7)",
       moves: ["e4", "e5", "Nf3", "Nc6", "d4", "exd4", "Nxd4", "Bc5", "Be3", "Qf6", "Nb5", "Bxe3", "fxe3"],
       notes: {
         10: "Enter a wild tactical line attacking c7 directly.",
@@ -140,7 +140,7 @@ export const opening: Opening = {
     },
     {
       id: "scotch-mieses-ba6",
-      name: "Mieses vs ...Ba6 Line",
+      name: "Mieses vs Ba6 Line",
       moves: ["e4", "e5", "Nf3", "Nc6", "d4", "exd4", "Nxd4", "Nf6", "Nxc6", "bxc6", "e5", "Qe7", "Qe2", "Nd5", "c4", "Ba6"],
       notes: {
         14: "Evict Black's active knight before untangling the kingside.",
@@ -148,7 +148,7 @@ export const opening: Opening = {
     },
     {
       id: "scotch-bb4-be7",
-      name: "Quiet Reply to ...Bb4+",
+      name: "Quiet Reply to Bb4+",
       moves: ["e4", "e5", "Nf3", "Nc6", "d4", "exd4", "Nxd4", "Bb4+", "c3", "Bc5", "Be3", "Bb6", "Nf5"],
       notes: {
         12: "Jump directly into f5 to attack g7 with immediate tempo.",
@@ -156,7 +156,7 @@ export const opening: Opening = {
     },
     {
       id: "scotch-f6-error",
-      name: "Punishing ...f6 Error",
+      name: "Punishing f6 Error",
       moves: ["e4", "e5", "Nf3", "Nc6", "d4", "f6", "dxe5", "fxe5", "Bc4", "Nf6", "Nc3"],
       notes: {
         6: "Open the weak f7-g8 diagonal immediately.",

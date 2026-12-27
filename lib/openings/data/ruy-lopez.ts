@@ -102,7 +102,7 @@ export const opening: Opening = {
     },
     {
       id: "classical-cordel",
-      name: "Classical (...Bc5) Line",
+      name: "Classical (Bc5) Line",
       moves: ["e4", "e5", "Nf3", "Nc6", "Bb5", "Bc5", "c3", "Nf6", "O-O", "O-O", "d4", "Bb6", "Bg5"],
       notes: {
         6: "Prepare d4 with tempo against Black's active bishop.",
@@ -129,7 +129,7 @@ export const opening: Opening = {
     },
     {
       id: "arkhangelsk-lopez",
-      name: "Meeting Arkhangelsk (...b5, ...Bb7)",
+      name: "Meeting Arkhangelsk (b5, Bb7)",
       moves: ["e4", "e5", "Nf3", "Nc6", "Bb5", "a6", "Ba4", "Nf6", "O-O", "b5", "Bb3", "Bb7", "d3", "Be7", "a4"],
       notes: {
         12: "Side-step tactical sacrifices on e4 with flexible central control.",
@@ -173,7 +173,7 @@ export const opening: Opening = {
     },
     {
       id: "fianchetto-smyslov",
-      name: "Against Smyslov (...g6)",
+      name: "Against Smyslov (g6)",
       moves: ["e4", "e5", "Nf3", "Nc6", "Bb5", "g6", "c3", "Bg7", "d4", "exd4", "cxd4", "Nge7", "d5"],
       notes: {
         8: "Claim the entire center while Black spends time fianchettoing.",

@@ -107,7 +107,7 @@ export const opening: Opening = {
     },
     {
       id: "advance-botvinnik-carls",
-      name: "Advance Botvinnik-Carls (...c5)",
+      name: "Advance Botvinnik-Carls (c5)",
       moves: ["e4", "c6", "d4", "d5", "e5", "c5", "dxc5", "e6", "Be3", "Nd7", "Nf3", "Bxc5"],
       notes: {
         5: "Hit White's center immediately in French-style fashion.",
@@ -152,7 +152,7 @@ export const opening: Opening = {
     },
     {
       id: "exchange-qb6-pressure",
-      name: "Exchange with ...Qb6 Ideas",
+      name: "Exchange with Qb6 Ideas",
       moves: ["e4", "c6", "d4", "d5", "exd5", "cxd5", "Bd3", "Nc6", "c3", "Nf6", "Bf4", "Bg4", "Qb3", "Na5"],
       notes: {
         13: "Counter White's attack on b7 by harassing the queen immediately.",
@@ -160,7 +160,7 @@ export const opening: Opening = {
     },
     {
       id: "panov-fianchetto",
-      name: "Panov vs ...g6 Fianchetto",
+      name: "Panov vs g6 Fianchetto",
       moves: ["e4", "c6", "d4", "d5", "exd5", "cxd5", "c4", "Nf6", "Nc3", "g6", "Qb3", "Bg7", "cxd5", "O-O"],
       notes: {
         9: "Contest d5 along the long diagonal instead of closing with ...e6.",
@@ -178,7 +178,7 @@ export const opening: Opening = {
     },
     {
       id: "two-knights-d5-trade",
-      name: "Two Knights vs ...dxe4",
+      name: "Two Knights vs dxe4",
       moves: ["e4", "c6", "Nc3", "d5", "Nf3", "dxe4", "Nxe4", "Bf5", "Ng3", "Bg6", "h4", "h6"],
       notes: {
         5: "Simplify the center early when White omits d4.",

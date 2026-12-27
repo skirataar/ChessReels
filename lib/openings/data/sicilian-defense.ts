@@ -176,7 +176,7 @@ export const opening: Opening = {
     },
     {
       id: "alapin-nf6-reply",
-      name: "Alapin vs ...Nf6 Reply",
+      name: "Alapin vs Nf6 Reply",
       moves: ["e4", "c5", "c3", "Nf6", "e5", "Nd5", "d4", "cxd4", "Nf3", "e6"],
       notes: {
         3: "Provoke e5 right away so you can undermine White's center later.",

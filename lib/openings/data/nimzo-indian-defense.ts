@@ -88,7 +88,7 @@ export const opening: Opening = {
     },
     {
       id: "rubinstein-b6",
-      name: "Rubinstein (...b6 Fianchetto)",
+      name: "Rubinstein (b6 Fianchetto)",
       moves: ["d4", "Nf6", "c4", "e6", "Nc3", "Bb4", "e3", "b6", "Bd3", "Bb7", "Nf3", "O-O"],
       notes: {
         7: "Contest e4 via the long diagonal straight from b7.",
@@ -97,7 +97,7 @@ export const opening: Opening = {
     },
     {
       id: "classical-d5",
-      name: "Classical (...d5) Counter",
+      name: "Classical (d5) Counter",
       moves: ["d4", "Nf6", "c4", "e6", "Nc3", "Bb4", "Qc2", "d5", "cxd5", "exd5", "Bg5", "h6"],
       notes: {
         7: "Claim central space immediately against Qc2.",
@@ -106,7 +106,7 @@ export const opening: Opening = {
     },
     {
       id: "classical-c5",
-      name: "Classical (...c5) Break",
+      name: "Classical (c5) Break",
       moves: ["d4", "Nf6", "c4", "e6", "Nc3", "Bb4", "Qc2", "c5", "dxc5", "O-O", "a3", "Bxc5"],
       notes: {
         9: "Prioritize castling cleanly before recapturing on c5.",
@@ -115,7 +115,7 @@ export const opening: Opening = {
     },
     {
       id: "samisch-b6",
-      name: "Samisch (...b6, ...Ba6) Siege",
+      name: "Samisch (b6, Ba6) Siege",
       moves: ["d4", "Nf6", "c4", "e6", "Nc3", "Bb4", "a3", "Bxc3+", "bxc3", "c5", "e3", "b6", "Bd3", "Nc6"],
       notes: {
         11: "Aim straight at c4 with ...Ba6 and ...Na5.",
@@ -131,7 +131,7 @@ export const opening: Opening = {
     },
     {
       id: "nimzo-kmoch-f3",
-      name: "Kmoch (f3) vs ...c5",
+      name: "Kmoch (f3) vs c5",
       moves: ["d4", "Nf6", "c4", "e6", "Nc3", "Bb4", "f3", "c5", "d5", "b5", "e4", "O-O"],
       notes: {
         9: "Undermine White's d5 chain aggressively right on the queenside.",
@@ -139,7 +139,7 @@ export const opening: Opening = {
     },
     {
       id: "nimzo-parma-d5",
-      name: "Rubinstein Parma (...d5, ...c5)",
+      name: "Rubinstein Parma (d5, c5)",
       moves: ["d4", "Nf6", "c4", "e6", "Nc3", "Bb4", "e3", "O-O", "Nf3", "d5", "Bd3", "c5", "O-O", "dxc4", "Bxc4", "Nbd7"],
       notes: {
         15: "Prepare ...b6 and ...Bb7 to equalize cleanly.",
@@ -147,7 +147,7 @@ export const opening: Opening = {
     },
     {
       id: "nimzo-spielmann-qb3",
-      name: "Spielmann (Qb3) vs ...Nc6",
+      name: "Spielmann (Qb3) vs Nc6",
       moves: ["d4", "Nf6", "c4", "e6", "Nc3", "Bb4", "Qb3", "c5", "dxc5", "Na6", "a3", "Bxc5"],
       notes: {
         9: "Prepare to recapture c5 cleanly while avoiding awkward pins.",
@@ -163,7 +163,7 @@ export const opening: Opening = {
     },
     {
       id: "nimzo-qxd4-avoid",
-      name: "Solid ...d5 vs 4.Bg5",
+      name: "Solid d5 vs 4.Bg5",
       moves: ["d4", "Nf6", "c4", "e6", "Nc3", "Bb4", "Bg5", "h6", "Bh4", "c5", "d5", "d6", "e3", "e5"],
       notes: {
         13: "Lock the center so White's bishop pair lacks open diagonals.",

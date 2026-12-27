@@ -111,7 +111,7 @@ export const opening: Opening = {
     },
     {
       id: "samisch-c5",
-      name: "Samisch (...c5 Counter)",
+      name: "Samisch (c5 Counter)",
       moves: ["d4", "Nf6", "c4", "g6", "Nc3", "Bg7", "e4", "d6", "f3", "O-O", "Be3", "c5", "dxc5", "dxc5"],
       notes: {
         11: "Offer a bold pawn break straight at the Samisch center.",
@@ -119,7 +119,7 @@ export const opening: Opening = {
     },
     {
       id: "fianchetto-panno",
-      name: "Fianchetto Panno (...Nc6)",
+      name: "Fianchetto Panno (Nc6)",
       moves: ["d4", "Nf6", "c4", "g6", "Nf3", "Bg7", "g3", "O-O", "Bg2", "d6", "O-O", "Nc6", "Nc3", "a6"],
       notes: {
         13: "Prepare ...Rb8 and ...b5 queenside counterplay.",
@@ -127,7 +127,7 @@ export const opening: Opening = {
     },
     {
       id: "classical-na6-plan",
-      name: "Modern ...Na6 Line",
+      name: "Modern Na6 Line",
       moves: ["d4", "Nf6", "c4", "g6", "Nc3", "Bg7", "e4", "d6", "Nf3", "O-O", "Be2", "e5", "O-O", "Na6"],
       notes: {
         13: "Avoid early ...Nc6 pins and plan ...Qe8-h5 or ...c6 and ...Nc7.",
@@ -135,7 +135,7 @@ export const opening: Opening = {
     },
     {
       id: "kid-nd7-e5",
-      name: "Flexible ...Nbd7 Setup",
+      name: "Flexible Nbd7 Setup",
       moves: ["d4", "Nf6", "c4", "g6", "Nc3", "Bg7", "e4", "d6", "Nf3", "O-O", "Be2", "e5", "O-O", "Nbd7"],
       notes: {
         13: "Support e5 cleanly and ready ...c6 or ...Re8 maneuvers.",

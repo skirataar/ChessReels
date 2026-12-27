@@ -32,7 +32,7 @@ export const opening: Opening = {
     },
     {
       id: "catalan-b5-hold",
-      name: "Meeting ...a6 and ...b5",
+      name: "Meeting a6 and b5",
       moves: ["d4", "Nf6", "c4", "e6", "g3", "d5", "Bg2", "dxc4", "Nf3", "a6", "O-O", "Nc6", "e3"],
       notes: {
         12: "Solidify d4 and prepare Qe2 to regain the c4 pawn smoothly.",
@@ -40,7 +40,7 @@ export const opening: Opening = {
     },
     {
       id: "catalan-c5",
-      name: "Against ...c5 Break",
+      name: "Against c5 Break",
       moves: ["d4", "Nf6", "c4", "e6", "g3", "d5", "Bg2", "c5", "cxd5", "Nxd5", "Nf3", "Nc6", "O-O", "Be7", "e4"],
       notes: {
         8: "Open the diagonal for your g2 bishop immediately.",
@@ -50,7 +50,7 @@ export const opening: Opening = {
     },
     {
       id: "bb4-check",
-      name: "Meeting ...Bb4+ Check",
+      name: "Meeting Bb4+ Check",
       moves: ["d4", "Nf6", "c4", "e6", "g3", "Bb4+", "Bd2", "Be7", "Bg2", "d5", "Nf3", "O-O", "O-O"],
       notes: {
         6: "Challenge the checking bishop immediately to win a useful tempo.",
@@ -86,7 +86,7 @@ export const opening: Opening = {
     },
     {
       id: "catalan-b6-plan",
-      name: "Against ...b6 Fianchetto",
+      name: "Against b6 Fianchetto",
       moves: ["d4", "Nf6", "c4", "e6", "g3", "d5", "Bg2", "Be7", "Nf3", "O-O", "O-O", "b6", "cxd5", "exd5", "Nc3"],
       notes: {
         12: "Open the c-file immediately to challenge Black's fianchettoed diagonal.",
@@ -94,7 +94,7 @@ export const opening: Opening = {
     },
     {
       id: "catalan-dxc4-nc6",
-      name: "Open Catalan vs ...Nc6",
+      name: "Open Catalan vs Nc6",
       moves: ["d4", "Nf6", "c4", "e6", "g3", "d5", "Bg2", "dxc4", "Nf3", "Nc6", "Qa4", "Bb4+", "Bd2"],
       notes: {
         10: "Pin the knight and attack c4 cleanly.",
@@ -112,7 +112,7 @@ export const opening: Opening = {
     },
     {
       id: "catalan-bd7-line",
-      name: "Open Catalan vs ...Bd7",
+      name: "Open Catalan vs Bd7",
       moves: ["d4", "Nf6", "c4", "e6", "g3", "d5", "Bg2", "dxc4", "Nf3", "Bd7", "O-O", "Bc6", "Nbd2"],
       notes: {
         12: "Attack the c4 pawn while preparing Nxc4 or e4.",
@@ -120,7 +120,7 @@ export const opening: Opening = {
     },
     {
       id: "catalan-bb4-nd2",
-      name: "Meeting ...Bb4+ with Nd2",
+      name: "Meeting Bb4+ with Nd2",
       moves: ["d4", "Nf6", "c4", "e6", "g3", "Bb4+", "Nd2", "c5", "Nf3", "cxd4", "Nxd4", "Nc6", "Nc2"],
       notes: {
         6: "Keep the bishop pair intact by blocking with the knight.",
@@ -129,7 +129,7 @@ export const opening: Opening = {
     },
     {
       id: "catalan-c5-dxc5",
-      name: "Catalan against ...c5 (dxc5)",
+      name: "Catalan against c5 (dxc5)",
       moves: ["d4", "Nf6", "c4", "e6", "g3", "d5", "Bg2", "c5", "cxd5", "exd5", "Nf3", "Nc6", "O-O"],
       notes: {
         8: "Transition straight into an isolated queen's pawn target on d5.",
@@ -138,7 +138,7 @@ export const opening: Opening = {
     },
     {
       id: "catalan-na4-pressure",
-      name: "Positional Na4 against ...c6",
+      name: "Positional Na4 against c6",
       moves: ["d4", "Nf6", "c4", "e6", "g3", "d5", "Bg2", "c6", "Nf3", "Be7", "O-O", "O-O", "Nc3", "b6", "Ne5"],
       notes: {
         14: "Plant the knight on e5 straight behind the Catalan bishop.",
@@ -146,7 +146,7 @@ export const opening: Opening = {
     },
     {
       id: "catalan-dxc4-a6-a4",
-      name: "Stopping ...b5 with a4",
+      name: "Stopping b5 with a4",
       moves: ["d4", "Nf6", "c4", "e6", "g3", "d5", "Bg2", "dxc4", "Nf3", "a6", "O-O", "Nc6", "a4", "Rb8", "e3"],
       notes: {
         12: "Clamp down immediately on ...b5 before regaining c4.",
@@ -162,7 +162,7 @@ export const opening: Opening = {
     },
     {
       id: "catalan-qgd-switch",
-      name: "Catalan against ...dxc4 early",
+      name: "Catalan against dxc4 early",
       moves: ["d4", "Nf6", "c4", "e6", "g3", "d5", "Bg2", "dxc4", "Nf3", "c5", "O-O", "Nc6", "Qa4", "cxd4", "Nxd4"],
       notes: {
         12: "Pin the c6 knight cleanly down the e8-a4 diagonal.",

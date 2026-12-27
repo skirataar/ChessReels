@@ -12,7 +12,7 @@ export const opening: Opening = {
   lines: [
     {
       id: "reversed-sicilian",
-      name: "Reversed Sicilian (...e5)",
+      name: "Reversed Sicilian (e5)",
       moves: ["c4", "e5", "Nc3", "Nf6", "g3", "d5", "cxd5", "Nxd5", "Bg2", "Nb6", "Nf3", "Nc6", "O-O"],
       notes: {
         0: "Clamp down on the d5 square from the flank.",
@@ -24,7 +24,7 @@ export const opening: Opening = {
     },
     {
       id: "symmetrical-english",
-      name: "Symmetrical English (...c5)",
+      name: "Symmetrical English (c5)",
       moves: ["c4", "c5", "Nc3", "Nc6", "g3", "g6", "Bg2", "Bg7", "Nf3", "Nf6", "O-O", "O-O", "d4"],
       notes: {
         2: "Keep maximum tension over the central d5 square.",
@@ -53,7 +53,7 @@ export const opening: Opening = {
     },
     {
       id: "anglo-indian",
-      name: "Anglo-Indian Setup (...Nf6)",
+      name: "Anglo-Indian Setup (Nf6)",
       moves: ["c4", "Nf6", "Nc3", "e6", "e4", "d5", "e5", "d4", "exf6", "dxc3", "bxc3", "Qxf6", "d4"],
       notes: {
         4: "Grab central space immediately when Black omits ...e5 and ...c5.",
@@ -63,7 +63,7 @@ export const opening: Opening = {
     },
     {
       id: "kramnik-english",
-      name: "Against ...e6 and ...d5",
+      name: "Against e6 and d5",
       moves: ["c4", "e6", "Nc3", "d5", "d4", "Nf6", "Nf3", "Be7", "Bf4", "O-O", "e3"],
       notes: {
         4: "Transpose smoothly into a favorable Queen's Gambit structure.",
@@ -107,7 +107,7 @@ export const opening: Opening = {
     },
     {
       id: "english-closed-bb4",
-      name: "Reversed Dragon vs ...Bb4",
+      name: "Reversed Dragon vs Bb4",
       moves: ["c4", "e5", "Nc3", "Nf6", "g3", "Bb4", "Bg2", "O-O", "Nf3", "Re8", "O-O", "e4", "Nd4"],
       notes: {
         12: "Activate the knight centrally and keep flexible control over f5.",
@@ -124,7 +124,7 @@ export const opening: Opening = {
     },
     {
       id: "english-dutch-anglo",
-      name: "Against Anglo-Dutch (...f5)",
+      name: "Against Anglo-Dutch (f5)",
       moves: ["c4", "f5", "g3", "Nf6", "Bg2", "g6", "Nc3", "Bg7", "d3", "O-O", "Nf3", "d6", "O-O"],
       notes: {
         4: "Control d5 and e4 along the long diagonal to blunt Black's kingside thrust.",
@@ -133,7 +133,7 @@ export const opening: Opening = {
     },
     {
       id: "english-caro-setup",
-      name: "Against ...c6 Solid",
+      name: "Against c6 Solid",
       moves: ["c4", "c6", "Nf3", "d5", "b3", "Nf6", "Bb2", "Bf5", "g3", "e6", "Bg2"],
       notes: {
         4: "Use the Reti-style double fianchetto to pressure the center from both flanks.",
@@ -160,7 +160,7 @@ export const opening: Opening = {
     },
     {
       id: "english-grunfeld-style",
-      name: "Against ...g6 and ...d5",
+      name: "Against g6 and d5",
       moves: ["c4", "Nf6", "Nc3", "g6", "e4", "d6", "g3", "Bg7", "Bg2", "O-O", "Nge2", "c5", "O-O"],
       notes: {
         10: "Keep your f-pawn free and lock down d5 with classic flank control.",

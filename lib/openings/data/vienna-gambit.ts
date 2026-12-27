@@ -12,7 +12,7 @@ export const opening: Opening = {
   lines: [
     {
       id: "mainline-falkbeer",
-      name: "Mainline vs ...Nf6",
+      name: "Mainline vs Nf6",
       moves: ["e4", "e5", "Nc3", "Nf6", "f4", "d5", "fxe5", "Nxe4", "Nf3", "Bc5", "d4", "Bb4", "Bd2"],
       notes: {
         2: "Defend e4 flexibly while keeping the f4 pawn break ready.",
@@ -24,7 +24,7 @@ export const opening: Opening = {
     },
     {
       id: "declined-nc6",
-      name: "Against ...Nc6",
+      name: "Against Nc6",
       moves: ["e4", "e5", "Nc3", "Nc6", "f4", "exf4", "Nf3", "g5", "h4", "g4", "Ng5"],
       notes: {
         6: "Stop ...Qh4+ immediately before pushing into the center.",
@@ -34,7 +34,7 @@ export const opening: Opening = {
     },
     {
       id: "accepted-trap",
-      name: "Tactical Trap vs ...exf4",
+      name: "Tactical Trap vs exf4",
       moves: ["e4", "e5", "Nc3", "Nf6", "f4", "exf4", "e5", "Ng8", "Nf3", "d6", "d4"],
       notes: {
         6: "Trap the knight with tempo, forcing an embarrassing retreat to g8.",
@@ -44,7 +44,7 @@ export const opening: Opening = {
     },
     {
       id: "bc5-reply",
-      name: "Meeting ...Bc5",
+      name: "Meeting Bc5",
       moves: ["e4", "e5", "Nc3", "Bc5", "f4", "d6", "Nf3", "Nf6", "Bc4", "Nc6", "d3", "Bg4", "Na4"],
       notes: {
         4: "Challenge Black's e5 pawn immediately since the bishop is already committed.",
@@ -54,7 +54,7 @@ export const opening: Opening = {
     },
     {
       id: "d6-passive",
-      name: "Against ...d6",
+      name: "Against d6",
       moves: ["e4", "e5", "Nc3", "d6", "f4", "exf4", "Nf3", "g5", "d4", "g4", "Bxf4", "gxf3", "Qxf3"],
       notes: {
         4: "Seize initiative early against Black's passive setup.",
@@ -102,7 +102,7 @@ export const opening: Opening = {
     },
     {
       id: "vienna-d5-nf3-be7",
-      name: "Meeting ...Be7 on d5 Line",
+      name: "Meeting Be7 on d5 Line",
       moves: ["e4", "e5", "Nc3", "Nf6", "f4", "d5", "fxe5", "Nxe4", "Nf3", "Be7", "d4", "O-O", "Bd3"],
       notes: {
         10: "Build a rock-solid pawn center and control e5 firmly.",
@@ -111,7 +111,7 @@ export const opening: Opening = {
     },
     {
       id: "vienna-nc6-bc4",
-      name: "Meeting ...Nc6 with Bc4",
+      name: "Meeting Nc6 with Bc4",
       moves: ["e4", "e5", "Nc3", "Nc6", "f4", "exf4", "Bc4", "Qh4+", "Kf1", "Bc5", "Qe1", "Qxe1+", "Kxe1"],
       notes: {
         8: "Step to f1 safely where your rook eyes the open f-file.",
@@ -120,7 +120,7 @@ export const opening: Opening = {
     },
     {
       id: "vienna-d5-exd5",
-      name: "Alternative exd5 vs ...d5",
+      name: "Alternative exd5 vs d5",
       moves: ["e4", "e5", "Nc3", "Nf6", "f4", "d5", "exd5", "exf4", "Nf3", "Nxd5", "Nxd5", "Qxd5", "d4"],
       notes: {
         6: "Open the e-file cleanly if you want simpler positional play.",
@@ -129,7 +129,7 @@ export const opening: Opening = {
     },
     {
       id: "vienna-d5-bg4",
-      name: "Against ...Bg4 Pin",
+      name: "Against Bg4 Pin",
       moves: ["e4", "e5", "Nc3", "Nf6", "f4", "d5", "fxe5", "Nxe4", "Nf3", "Bg4", "Qe2", "Nxc3", "dxc3"],
       notes: {
         10: "Break the pin actively and attack the e4 knight twice.",
@@ -138,7 +138,7 @@ export const opening: Opening = {
     },
     {
       id: "vienna-bc5-na4",
-      name: "Chasing ...Bc5 with Na4",
+      name: "Chasing Bc5 with Na4",
       moves: ["e4", "e5", "Nc3", "Bc5", "f4", "d6", "Nf3", "Nc6", "Na4", "Bb6", "Nxb6", "axb6", "Bb5"],
       notes: {
         8: "Eliminate Black's most active minor piece right away.",
@@ -147,7 +147,7 @@ export const opening: Opening = {
     },
     {
       id: "vienna-f5-counter",
-      name: "Refuting ...f5 Countergambit",
+      name: "Refuting f5 Countergambit",
       moves: ["e4", "e5", "Nc3", "f5", "exf5", "Nf6", "g4", "h6", "d4", "exd4", "Qxd4"],
       notes: {
         4: "Accept Black's risky countergambit immediately.",
@@ -157,7 +157,7 @@ export const opening: Opening = {
     },
     {
       id: "vienna-qe7-passive",
-      name: "Against Early ...Qe7",
+      name: "Against Early Qe7",
       moves: ["e4", "e5", "Nc3", "Qe7", "Nf3", "c6", "Bc4", "d6", "d4", "Nf6", "O-O"],
       notes: {
         6: "Target the weakened f7 square since Black's queen blocks the bishop.",
@@ -167,7 +167,7 @@ export const opening: Opening = {
     },
     {
       id: "vienna-d5-bb4-d3",
-      name: "Sharp d3 vs ...Bb4",
+      name: "Sharp d3 vs Bb4",
       moves: ["e4", "e5", "Nc3", "Nf6", "f4", "d5", "fxe5", "Nxe4", "Nf3", "Bb4", "Qe2", "Bxc3", "dxc3", "O-O"],
       notes: {
         10: "Keep pressure pinned on e4 while clearing space to castle queenside.",
@@ -175,7 +175,7 @@ export const opening: Opening = {
     },
     {
       id: "vienna-g6-fianchetto",
-      name: "Against ...g6 Defense",
+      name: "Against g6 Defense",
       moves: ["e4", "e5", "Nc3", "g6", "f4", "Bg7", "Nf3", "d6", "Bc4", "Nc6", "d3", "Nf6", "O-O"],
       notes: {
         4: "Strike f4 straight away before Black finishes castling.",
