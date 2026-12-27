@@ -6,6 +6,7 @@ import { motion } from "framer-motion";
 import { ChevronRight, Lock } from "lucide-react";
 import { OPENINGS, isOpeningUnlocked, type Opening } from "@/lib/openings";
 import {
+  getOpeningStageSummary,
   loadAndSyncOpeningProgress,
   readLocalOpeningProgress,
   type OpeningProgressMap,
@@ -100,10 +101,15 @@ export default function OpeningsPage() {
     setIsPaywallOpen(true);
   };
 
-  const getMasteredCount = (opening: Opening) => {
-    if (!hasMounted) return 0;
-    const masteredSet = new Set(progressMap[opening.slug] || []);
-    return opening.lines.filter((line) => masteredSet.has(line.id)).length;
+  const getOpeningStats = (opening: Opening) => {
+    if (!hasMounted) {
+      return { masteredCount: 0, completedStages: 0, totalStages: opening.lines.length * 3, percent: 0 };
+    }
+    return getOpeningStageSummary(
+      progressMap,
+      opening.slug,
+      opening.lines.map((line) => line.id)
+    );
   };
 
   return (
@@ -164,8 +170,8 @@ export default function OpeningsPage() {
           {filteredOpenings.map((opening) => {
             const unlocked = isOpeningUnlocked(opening, effectiveIsPro);
             const totalLines = opening.lines.length;
-            const masteredCount = getMasteredCount(opening);
-            const progressPct = totalLines > 0 ? Math.round((masteredCount / totalLines) * 100) : 0;
+            const stats = getOpeningStats(opening);
+            const isOpeningMastered = stats.masteredCount === totalLines && totalLines > 0;
 
             const rowContent = (
               <div className="flex items-center justify-between gap-4 px-4 sm:px-5 py-4">
@@ -191,12 +197,21 @@ export default function OpeningsPage() {
                 {unlocked ? (
                   <div className="flex items-center gap-3.5 shrink-0">
                     <div className="flex flex-col items-end gap-1.5">
-                      <span className="font-mono text-xs text-zinc-400 leading-none">
-                        {masteredCount}/{totalLines}
-                      </span>
+                      <div className="flex items-center gap-2">
+                        {isOpeningMastered && (
+                          <span className="inline-flex items-center gap-0.5" aria-label="All lines mastered">
+                            <span className="w-1.5 h-1.5 rounded-full bg-[#c29b78]" />
+                            <span className="w-1.5 h-1.5 rounded-full bg-[#c29b78]" />
+                            <span className="w-1.5 h-1.5 rounded-full bg-[#c29b78]" />
+                          </span>
+                        )}
+                        <span className="font-mono text-xs text-zinc-400 leading-none">
+                          {stats.masteredCount}/{totalLines}
+                        </span>
+                      </div>
                       <div className="w-14 h-[2px] rounded-full bg-white/[0.08] overflow-hidden">
                         <div
-                          style={{ width: `${progressPct}%` }}
+                          style={{ width: `${stats.percent}%` }}
                           className="h-full rounded-full bg-[#c29b78] transition-all duration-300"
                         />
                       </div>

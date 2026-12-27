@@ -2,28 +2,60 @@
 
 import { isGuestAccount } from "@/lib/guestAccount";
 
-export type OpeningProgressMap = Record<string, string[]>; // openingSlug -> lineId[]
+export type OpeningStage = 0 | 1 | 2 | 3;
+export type OpeningProgressMap = Record<string, Record<string, OpeningStage>>;
 
-const STORAGE_KEY = "doomchess_opening_progress_v1";
+const LEGACY_STORAGE_KEY = "doomchess_opening_progress_v1";
+const STORAGE_KEY = "doomchess_opening_progress_v2";
 
-function dedupe(arr: string[]): string[] {
-  return Array.from(new Set(arr.filter((v) => typeof v === "string" && v.length > 0)));
+function clampStage(val: unknown): OpeningStage {
+  const num = Number(val);
+  if (!Number.isFinite(num) || num <= 0) return 0;
+  if (num === 1) return 1;
+  if (num === 2) return 2;
+  return 3;
+}
+
+function normalizeMap(raw: unknown): OpeningProgressMap {
+  if (!raw || typeof raw !== "object") return {};
+  const cleaned: OpeningProgressMap = {};
+  for (const [slug, entry] of Object.entries(raw as Record<string, unknown>)) {
+    if (Array.isArray(entry)) {
+      // Legacy v1 format: array of mastered line IDs -> stage 3
+      const linesMap: Record<string, OpeningStage> = {};
+      for (const lineId of entry) {
+        if (typeof lineId === "string" && lineId.length > 0) {
+          linesMap[lineId] = 3;
+        }
+      }
+      cleaned[slug] = linesMap;
+    } else if (entry && typeof entry === "object") {
+      const linesMap: Record<string, OpeningStage> = {};
+      for (const [lineId, stageVal] of Object.entries(entry as Record<string, unknown>)) {
+        if (lineId.length > 0) {
+          linesMap[lineId] = clampStage(stageVal);
+        }
+      }
+      cleaned[slug] = linesMap;
+    }
+  }
+  return cleaned;
 }
 
 export function readLocalOpeningProgress(): OpeningProgressMap {
   if (typeof window === "undefined") return {};
   try {
-    const raw = window.localStorage.getItem(STORAGE_KEY);
-    if (!raw) return {};
-    const parsed = JSON.parse(raw);
-    if (!parsed || typeof parsed !== "object") return {};
-    const cleaned: OpeningProgressMap = {};
-    for (const [slug, lines] of Object.entries(parsed)) {
-      if (Array.isArray(lines)) {
-        cleaned[slug] = dedupe(lines as string[]);
-      }
+    const rawV2 = window.localStorage.getItem(STORAGE_KEY);
+    if (rawV2) {
+      return normalizeMap(JSON.parse(rawV2));
     }
-    return cleaned;
+    const rawV1 = window.localStorage.getItem(LEGACY_STORAGE_KEY);
+    if (rawV1) {
+      const migrated = normalizeMap(JSON.parse(rawV1));
+      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(migrated));
+      return migrated;
+    }
+    return {};
   } catch {
     return {};
   }
@@ -42,11 +74,44 @@ export function mergeOpeningProgress(
   remoteMap: OpeningProgressMap
 ): OpeningProgressMap {
   const merged: OpeningProgressMap = {};
-  const keys = new Set([...Object.keys(localMap), ...Object.keys(remoteMap)]);
-  for (const key of keys) {
-    merged[key] = dedupe([...(localMap[key] || []), ...(remoteMap[key] || [])]);
+  const slugs = new Set([...Object.keys(localMap), ...Object.keys(remoteMap)]);
+  for (const slug of slugs) {
+    const localSlug = localMap[slug] || {};
+    const remoteSlug = remoteMap[slug] || {};
+    const lineIds = new Set([...Object.keys(localSlug), ...Object.keys(remoteSlug)]);
+    merged[slug] = {};
+    for (const lineId of lineIds) {
+      const a = clampStage(localSlug[lineId] ?? 0);
+      const b = clampStage(remoteSlug[lineId] ?? 0);
+      merged[slug][lineId] = (a > b ? a : b) as OpeningStage;
+    }
   }
   return merged;
+}
+
+export function getLineStage(
+  map: OpeningProgressMap,
+  openingSlug: string,
+  lineId: string
+): OpeningStage {
+  return clampStage(map[openingSlug]?.[lineId] ?? 0);
+}
+
+export function getOpeningStageSummary(
+  map: OpeningProgressMap,
+  openingSlug: string,
+  lineIds: string[]
+): { masteredCount: number; completedStages: number; totalStages: number; percent: number } {
+  const totalStages = lineIds.length * 3;
+  let masteredCount = 0;
+  let completedStages = 0;
+  for (const id of lineIds) {
+    const st = getLineStage(map, openingSlug, id);
+    completedStages += st;
+    if (st === 3) masteredCount++;
+  }
+  const percent = totalStages > 0 ? Math.round((completedStages / totalStages) * 100) : 0;
+  return { masteredCount, completedStages, totalStages, percent };
 }
 
 export function getRegisteredUserId(): string | null {
@@ -74,7 +139,7 @@ export async function loadAndSyncOpeningProgress(): Promise<OpeningProgressMap> 
     if (!res.ok) return local;
     const data = await res.json();
     if (!data?.progress || typeof data.progress !== "object") return local;
-    const merged = mergeOpeningProgress(local, data.progress as OpeningProgressMap);
+    const merged = mergeOpeningProgress(local, normalizeMap(data.progress));
     writeLocalOpeningProgress(merged);
     return merged;
   } catch {
@@ -82,14 +147,21 @@ export async function loadAndSyncOpeningProgress(): Promise<OpeningProgressMap> 
   }
 }
 
-export async function markLineMastered(
+export async function advanceLineStage(
   openingSlug: string,
-  lineId: string
+  lineId: string,
+  targetStage: OpeningStage
 ): Promise<OpeningProgressMap> {
   const current = readLocalOpeningProgress();
+  const prevStage = getLineStage(current, openingSlug, lineId);
+  const nextStage = (targetStage > prevStage ? targetStage : prevStage) as OpeningStage;
+
   const next: OpeningProgressMap = {
     ...current,
-    [openingSlug]: dedupe([...(current[openingSlug] || []), lineId]),
+    [openingSlug]: {
+      ...(current[openingSlug] || {}),
+      [lineId]: nextStage,
+    },
   };
   writeLocalOpeningProgress(next);
 
@@ -99,7 +171,7 @@ export async function markLineMastered(
       await fetch("/api/openings/progress", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ userId, openingSlug, lineId }),
+        body: JSON.stringify({ userId, openingSlug, lineId, stage: nextStage }),
       });
     } catch {
       // Local progress is already saved; remote sync will retry next visit

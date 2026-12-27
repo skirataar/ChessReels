@@ -19,9 +19,12 @@ import {
 } from "lucide-react";
 import { isOpeningUnlocked, type Opening } from "@/lib/openings";
 import {
+  advanceLineStage,
+  getLineStage,
   loadAndSyncOpeningProgress,
-  markLineMastered,
   readLocalOpeningProgress,
+  type OpeningProgressMap,
+  type OpeningStage,
 } from "@/lib/openingProgress";
 import { useBoardTheme } from "@/lib/boardThemes";
 import { soundManager } from "@/lib/audio";
@@ -46,7 +49,62 @@ function resolveExpectedMoveCoords(
   return null;
 }
 
-type LineCompletionState = "none" | "clean" | "mistakes";
+function getCheckpointPly(moves: string[], side: "w" | "b", randomize: boolean): number {
+  const minPly = Math.max(2, Math.floor(moves.length * 0.4));
+  const maxPly = Math.min(moves.length - 2, Math.ceil(moves.length * 0.65));
+  const targetTurn = side === "w" ? 0 : 1;
+  const candidates: number[] = [];
+
+  for (let p = minPly; p <= maxPly; p++) {
+    if (p % 2 === targetTurn) {
+      candidates.push(p);
+    }
+  }
+
+  if (candidates.length === 0) {
+    const fallback = Math.max(0, Math.min(moves.length - 1, Math.floor(moves.length / 2)));
+    return fallback % 2 === targetTurn ? fallback : Math.max(0, fallback - 1);
+  }
+
+  if (randomize) {
+    return candidates[Math.floor(Math.random() * candidates.length)];
+  }
+  return candidates[Math.floor(candidates.length / 2)];
+}
+
+function buildStagePosition(
+  moves: string[],
+  startPly: number
+): { game: Chess; lastMove: { from: string; to: string } | null } {
+  const game = new Chess();
+  let lastMove: { from: string; to: string } | null = null;
+  for (let i = 0; i < startPly && i < moves.length; i++) {
+    const res = game.move(moves[i]);
+    if (!res) break;
+    lastMove = { from: res.from, to: res.to };
+  }
+  return { game, lastMove };
+}
+
+function StageDots({ stage }: { stage: OpeningStage }) {
+  return (
+    <div
+      className="flex items-center gap-1"
+      aria-label={`Mastery stage ${stage} of 3`}
+    >
+      {[1, 2, 3].map((step) => (
+        <span
+          key={step}
+          className={`w-3.5 h-[3px] rounded-full transition-colors ${
+            stage >= step ? "bg-[#c29b78]" : "bg-white/15"
+          }`}
+        />
+      ))}
+    </div>
+  );
+}
+
+type LineCompletionState = "none" | "advanced" | "mastered" | "mistakes" | "drill-done";
 
 export function OpeningTrainer({ opening }: { opening: Opening }) {
   const [boardTheme] = useBoardTheme();
@@ -57,16 +115,21 @@ export function OpeningTrainer({ opening }: { opening: Opening }) {
   const [isLineMenuOpen, setIsLineMenuOpen] = useState(false);
   const lineMenuRef = useRef<HTMLDivElement | null>(null);
 
+  const [progressMap, setProgressMap] = useState<OpeningProgressMap>({});
   const [selectedLineIndex, setSelectedLineIndex] = useState(0);
-  const [masteredIds, setMasteredIds] = useState<string[]>([]);
-
   const activeLine = opening.lines[selectedLineIndex] || opening.lines[0];
+
+  // Current run stage (0 = Learn, 1 = Recall, 2 = Pattern Drill, 3 = Mastered Replay Drill)
+  const [activeRunStage, setActiveRunStage] = useState<OpeningStage>(0);
+  const [isPatternDrillStart, setIsPatternDrillStart] = useState(false);
+  const [startPly, setStartPly] = useState(0);
 
   // Drill state
   const gameRef = useRef<Chess>(new Chess());
   const opponentTimerRef = useRef<number | null>(null);
   const wrongFlashTimerRef = useRef<number | null>(null);
   const shakeTimerRef = useRef<number | null>(null);
+  const lastInitKeyRef = useRef<string>("");
 
   const [fen, setFen] = useState<string>(() => new Chess().fen());
   const [moveIndex, setMoveIndex] = useState<number>(0);
@@ -74,7 +137,7 @@ export function OpeningTrainer({ opening }: { opening: Opening }) {
   const [hadMistake, setHadMistake] = useState<boolean>(false);
   const [consecutiveMisses, setConsecutiveMisses] = useState<number>(0);
   const [completionState, setCompletionState] = useState<LineCompletionState>("none");
-  const [coachingNote, setCoachingNote] = useState<{ san: string; note: string } | null>(null);
+  const [lastNote, setLastNote] = useState<{ san: string; note: string } | null>(null);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
   const [isWrongFlash, setIsWrongFlash] = useState<boolean>(false);
   const [wrongSquare, setWrongSquare] = useState<string | null>(null);
@@ -103,22 +166,68 @@ export function OpeningTrainer({ opening }: { opening: Opening }) {
     }
   }, []);
 
-  // Hydrate account & mastered lines
+  const clearTimers = useCallback(() => {
+    if (opponentTimerRef.current !== null) {
+      window.clearTimeout(opponentTimerRef.current);
+      opponentTimerRef.current = null;
+    }
+    if (wrongFlashTimerRef.current !== null) {
+      window.clearTimeout(wrongFlashTimerRef.current);
+      wrongFlashTimerRef.current = null;
+    }
+    if (shakeTimerRef.current !== null) {
+      window.clearTimeout(shakeTimerRef.current);
+      shakeTimerRef.current = null;
+    }
+  }, []);
+
+  const startLineRun = useCallback(
+    (lineMoves: string[], runStage: OpeningStage) => {
+      clearTimers();
+      const useMidLine = runStage === 2 || runStage === 3;
+      const checkpoint = useMidLine
+        ? getCheckpointPly(lineMoves, opening.side, runStage === 3)
+        : 0;
+
+      const { game, lastMove } = buildStagePosition(lineMoves, checkpoint);
+      gameRef.current = game;
+      setActiveRunStage(runStage);
+      setStartPly(checkpoint);
+      setIsPatternDrillStart(useMidLine);
+      setFen(game.fen());
+      setMoveIndex(checkpoint);
+      setRunNonce((n) => n + 1);
+      setHadMistake(false);
+      setConsecutiveMisses(0);
+      setCompletionState("none");
+      setLastNote(null);
+      setStatusMessage(null);
+      setIsWrongFlash(false);
+      setWrongSquare(null);
+      setIsShaking(false);
+      setLastMoveSquares(lastMove);
+      setSelectedSquare(null);
+      setLegalTargets([]);
+    },
+    [clearTimers, opening.side]
+  );
+
+  // Hydrate account & progress map
   useEffect(() => {
     setHasMounted(true);
     readAccount();
 
     const local = readLocalOpeningProgress();
-    setMasteredIds(local[opening.slug] || []);
+    setProgressMap(local);
 
     loadAndSyncOpeningProgress().then((merged) => {
-      setMasteredIds(merged[opening.slug] || []);
+      setProgressMap(merged);
     });
 
     const handleUpdate = (e: Event) => {
-      const custom = e as CustomEvent<Record<string, string[]>>;
+      const custom = e as CustomEvent<OpeningProgressMap>;
       if (custom.detail) {
-        setMasteredIds(custom.detail[opening.slug] || []);
+        setProgressMap(custom.detail);
       }
     };
     window.addEventListener("opening-progress-updated", handleUpdate);
@@ -131,7 +240,18 @@ export function OpeningTrainer({ opening }: { opening: Opening }) {
       window.removeEventListener("plan-updated", readAccount);
       window.removeEventListener("storage", readAccount);
     };
-  }, [opening.slug, readAccount]);
+  }, [readAccount]);
+
+  // Initialize board strictly once per opening+line selection using current saved stage
+  useEffect(() => {
+    if (!hasMounted) return;
+    const key = `${opening.slug}:${activeLine.id}`;
+    if (lastInitKeyRef.current === key) return;
+    lastInitKeyRef.current = key;
+    const savedStage = getLineStage(readLocalOpeningProgress(), opening.slug, activeLine.id);
+    startLineRun(activeLine.moves, savedStage);
+    return () => clearTimers();
+  }, [hasMounted, opening.slug, activeLine.id, activeLine.moves, startLineRun, clearTimers]);
 
   // Close line menu on outside click
   useEffect(() => {
@@ -153,82 +273,70 @@ export function OpeningTrainer({ opening }: { opening: Opening }) {
   const effectiveIsPro = hasMounted && Boolean(account?.id) && isPro;
   const isUnlocked = isOpeningUnlocked(opening, effectiveIsPro);
 
-  const clearTimers = useCallback(() => {
-    if (opponentTimerRef.current !== null) {
-      window.clearTimeout(opponentTimerRef.current);
-      opponentTimerRef.current = null;
-    }
-    if (wrongFlashTimerRef.current !== null) {
-      window.clearTimeout(wrongFlashTimerRef.current);
-      wrongFlashTimerRef.current = null;
-    }
-    if (shakeTimerRef.current !== null) {
-      window.clearTimeout(shakeTimerRef.current);
-      shakeTimerRef.current = null;
-    }
-  }, []);
+  const savedLineStage = hasMounted
+    ? getLineStage(progressMap, opening.slug, activeLine.id)
+    : 0;
 
-  const resetLine = useCallback(
-    (preserveNote = false) => {
-      clearTimers();
-      const fresh = new Chess();
-      gameRef.current = fresh;
-      setFen(fresh.fen());
-      setMoveIndex(0);
-      setRunNonce((n) => n + 1);
-      setHadMistake(false);
-      setConsecutiveMisses(0);
-      setCompletionState("none");
-      if (!preserveNote) setCoachingNote(null);
-      setStatusMessage(null);
-      setIsWrongFlash(false);
-      setWrongSquare(null);
-      setIsShaking(false);
-      setLastMoveSquares(null);
-      setSelectedSquare(null);
-      setLegalTargets([]);
-    },
-    [clearTimers]
-  );
-
-  // Reset when changing line
-  useEffect(() => {
-    resetLine(false);
-    return () => clearTimers();
-  }, [selectedLineIndex, opening.slug, resetLine, clearTimers]);
-
-  // Handle line completion
+  // Handle line completion based on active 3-stage mode
   const completeLine = useCallback(
     (madeMistake: boolean) => {
-      if (madeMistake) {
-        setCompletionState("mistakes");
-        setStatusMessage("Line complete with mistakes — run it again cleanly to master.");
-        soundManager.play("move-opponent");
+      if (activeRunStage === 0) {
+        // Stage 0 (Learn Mode) always advances to Stage 1
+        setCompletionState("advanced");
+        soundManager.playSuccess();
+        haptics.trigger("solve");
+        advanceLineStage(opening.slug, activeLine.id, 1).then(setProgressMap);
         return;
       }
 
-      setCompletionState("clean");
-      setStatusMessage("Line mastered cleanly.");
+      if (activeRunStage === 1) {
+        if (madeMistake) {
+          setCompletionState("mistakes");
+          soundManager.play("move-opponent");
+          return;
+        }
+        setCompletionState("advanced");
+        soundManager.playSuccess();
+        haptics.trigger("solve");
+        advanceLineStage(opening.slug, activeLine.id, 2).then(setProgressMap);
+        return;
+      }
+
+      if (activeRunStage === 2) {
+        if (madeMistake) {
+          setCompletionState("mistakes");
+          soundManager.play("move-opponent");
+          return;
+        }
+        setCompletionState("mastered");
+        soundManager.playSuccess();
+        haptics.trigger("solve");
+        advanceLineStage(opening.slug, activeLine.id, 3).then(setProgressMap);
+        try {
+          confetti({
+            particleCount: 44,
+            spread: 58,
+            origin: { y: 0.62 },
+            colors: ["#c29b78", "#e8d3b9", "#f5f5f5", "#10b981"],
+          });
+        } catch {}
+        return;
+      }
+
+      // Stage 3 replay drill
+      if (madeMistake) {
+        setCompletionState("mistakes");
+        soundManager.play("move-opponent");
+        return;
+      }
+      setCompletionState("drill-done");
       soundManager.playSuccess();
       haptics.trigger("solve");
-
-      markLineMastered(opening.slug, activeLine.id).then((updatedMap) => {
-        setMasteredIds(updatedMap[opening.slug] || []);
-      });
-
-      try {
-        confetti({
-          particleCount: 44,
-          spread: 58,
-          origin: { y: 0.62 },
-          colors: ["#c29b78", "#e8d3b9", "#f5f5f5", "#10b981"],
-        });
-      } catch {}
     },
-    [activeLine.id, opening.slug]
+    [activeRunStage, activeLine.id, opening.slug]
   );
 
-  // Opponent auto-play after 300ms whenever it's the opponent's turn
+  // Opponent auto-play after 300ms whenever it's opponent's turn
   useEffect(() => {
     if (!hasMounted || !isUnlocked) return;
     if (completionState !== "none") return;
@@ -266,7 +374,17 @@ export function OpeningTrainer({ opening }: { opening: Opening }) {
         opponentTimerRef.current = null;
       }
     };
-  }, [hasMounted, isUnlocked, moveIndex, runNonce, activeLine, opening.side, completionState, hadMistake, completeLine]);
+  }, [
+    hasMounted,
+    isUnlocked,
+    moveIndex,
+    runNonce,
+    activeLine,
+    opening.side,
+    completionState,
+    hadMistake,
+    completeLine,
+  ]);
 
   // Derived read-only Chess view from FEN so render stays pure
   const boardView = useMemo(() => {
@@ -277,14 +395,20 @@ export function OpeningTrainer({ opening }: { opening: Opening }) {
     }
   }, [fen]);
 
-  // Compute hint move after 2 consecutive misses on the same ply
-  const hintCoords = useMemo(() => {
-    if (consecutiveMisses < 2) return null;
-    if (completionState !== "none") return null;
+  const isPlayerTurn =
+    completionState === "none" &&
+    moveIndex < activeLine.moves.length &&
+    boardView.turn() === opening.side;
+
+  // Stage 0 (Learn Mode) shows guided hint upfront; Stages 1-3 show hint only after 2 consecutive misses
+  const shouldShowGuidedHint = activeRunStage === 0 && isPlayerTurn;
+  const shouldShowMistakeHint = consecutiveMisses >= 2 && isPlayerTurn;
+
+  const activeHintCoords = useMemo(() => {
+    if (!shouldShowGuidedHint && !shouldShowMistakeHint) return null;
     if (moveIndex >= activeLine.moves.length) return null;
-    if (boardView.turn() !== opening.side) return null;
     return resolveExpectedMoveCoords(fen, activeLine.moves[moveIndex]);
-  }, [consecutiveMisses, completionState, moveIndex, activeLine.moves, boardView, opening.side, fen]);
+  }, [shouldShowGuidedHint, shouldShowMistakeHint, moveIndex, activeLine.moves, fen]);
 
   // Validate and attempt player move
   const attemptUserMove = useCallback(
@@ -325,7 +449,7 @@ export function OpeningTrainer({ opening }: { opening: Opening }) {
           const next = prev + 1;
           setStatusMessage(
             next >= 2
-              ? "Hint revealed on the board."
+              ? `Hint: play ${expectedSan}`
               : "Not the repertoire move — try again."
           );
           return next;
@@ -354,16 +478,13 @@ export function OpeningTrainer({ opening }: { opening: Opening }) {
       if (!applied) return false;
 
       const note = activeLine.notes?.[moveIndex];
-      if (note) {
-        setCoachingNote({ san: applied.san, note });
-      } else {
-        setCoachingNote(null);
-      }
+      setLastNote(note ? { san: applied.san, note } : null);
 
       setFen(game.fen());
       setLastMoveSquares({ from: applied.from, to: applied.to });
       setConsecutiveMisses(0);
       setStatusMessage(null);
+      setIsPatternDrillStart(false);
       setIsWrongFlash(false);
       setWrongSquare(null);
       setSelectedSquare(null);
@@ -371,7 +492,7 @@ export function OpeningTrainer({ opening }: { opening: Opening }) {
 
       const nextIndex = moveIndex + 1;
       const isLastPly = nextIndex >= activeLine.moves.length;
-      soundManager.playSoundForMove(applied, game, false, isLastPly && !hadMistake);
+      soundManager.playSoundForMove(applied, game, false, isLastPly && (!hadMistake || activeRunStage === 0));
       haptics.trigger(applied.captured ? "capture" : "move");
 
       setMoveIndex(nextIndex);
@@ -382,7 +503,7 @@ export function OpeningTrainer({ opening }: { opening: Opening }) {
 
       return true;
     },
-    [isUnlocked, completionState, moveIndex, activeLine, opening.side, hadMistake, completeLine]
+    [isUnlocked, completionState, moveIndex, activeLine, opening.side, hadMistake, activeRunStage, completeLine]
   );
 
   const handleSquareClick = useCallback(
@@ -419,18 +540,18 @@ export function OpeningTrainer({ opening }: { opening: Opening }) {
     const styles: Record<string, React.CSSProperties> = {};
 
     if (lastMoveSquares) {
-      styles[lastMoveSquares.from] = { backgroundColor: "rgba(194, 155, 120, 0.28)" };
-      styles[lastMoveSquares.to] = { backgroundColor: "rgba(194, 155, 120, 0.4)" };
+      styles[lastMoveSquares.from] = { backgroundColor: "rgba(194, 155, 120, 0.24)" };
+      styles[lastMoveSquares.to] = { backgroundColor: "rgba(194, 155, 120, 0.36)" };
     }
 
-    if (hintCoords) {
-      styles[hintCoords.from] = {
-        backgroundColor: "rgba(194, 155, 120, 0.48)",
+    if (activeHintCoords) {
+      styles[activeHintCoords.from] = {
+        backgroundColor: "rgba(194, 155, 120, 0.45)",
         boxShadow: "inset 0 0 0 3px rgba(194, 155, 120, 0.95)",
       };
-      styles[hintCoords.to] = {
-        backgroundColor: "rgba(194, 155, 120, 0.34)",
-        boxShadow: "inset 0 0 0 3px rgba(194, 155, 120, 0.85)",
+      styles[activeHintCoords.to] = {
+        backgroundColor: "rgba(194, 155, 120, 0.32)",
+        boxShadow: "inset 0 0 0 3px rgba(194, 155, 120, 0.88)",
       };
     }
 
@@ -459,23 +580,18 @@ export function OpeningTrainer({ opening }: { opening: Opening }) {
     }
 
     return styles;
-  }, [lastMoveSquares, hintCoords, selectedSquare, legalTargets, isWrongFlash, wrongSquare, boardView]);
+  }, [lastMoveSquares, activeHintCoords, selectedSquare, legalTargets, isWrongFlash, wrongSquare, boardView]);
 
   const hintArrows = useMemo(() => {
-    if (!hintCoords) return [];
+    if (!activeHintCoords) return [];
     return [
       {
-        startSquare: hintCoords.from,
-        endSquare: hintCoords.to,
+        startSquare: activeHintCoords.from,
+        endSquare: activeHintCoords.to,
         color: "#c29b78",
       },
     ];
-  }, [hintCoords]);
-
-  const isPlayerTurn =
-    completionState === "none" &&
-    moveIndex < activeLine.moves.length &&
-    boardView.turn() === opening.side;
+  }, [activeHintCoords]);
 
   const nextLineIndex =
     selectedLineIndex + 1 < opening.lines.length ? selectedLineIndex + 1 : null;
@@ -551,23 +667,49 @@ export function OpeningTrainer({ opening }: { opening: Opening }) {
     );
   }
 
+  // Stage label for the minimalist top bar
+  const stageBadge =
+    activeRunStage === 0
+      ? { counter: "Stage 1/3", label: "Learn" }
+      : activeRunStage === 1
+      ? { counter: "Stage 2/3", label: "Recall" }
+      : activeRunStage === 2
+      ? { counter: "Stage 3/3", label: "Pattern Drill" }
+      : { counter: "3/3", label: "Pattern Drill" };
+
   // Single unobtrusive 1-line strip content
+  const learnPrompt = (() => {
+    if (!isPlayerTurn || moveIndex >= activeLine.moves.length) return null;
+    const expected = activeLine.moves[moveIndex];
+    const note = activeLine.notes?.[moveIndex];
+    return note || `Play ${expected}`;
+  })();
+
   const stripText =
     completionState === "none" && statusMessage
       ? statusMessage
-      : coachingNote
-      ? `${coachingNote.san}: ${coachingNote.note}`
+      : activeRunStage === 0 && isPlayerTurn && learnPrompt
+      ? learnPrompt
+      : lastNote
+      ? `${lastNote.san}: ${lastNote.note}`
+      : isPatternDrillStart && isPlayerTurn
+      ? "Pattern Drill — continue from here"
       : isPlayerTurn
       ? `Your move as ${opening.side === "w" ? "White" : "Black"}`
       : completionState === "none"
       ? "Opponent replying..."
       : null;
 
+  const remainingPlies = Math.max(0, activeLine.moves.length - moveIndex);
+  const donePlies = Math.max(0, moveIndex - startPly);
+  const totalRunPlies = Math.max(1, activeLine.moves.length - startPly);
+  const runPct = Math.round((donePlies / totalRunPlies) * 100);
+
   return (
     <div className="min-h-screen w-full bg-[#0a0908] text-[#f5f5f5] selection:bg-[#c29b78] selection:text-[#0a0908]">
       <div className="max-w-md mx-auto px-4 pt-6 sm:pt-8 pb-28">
         {/* Sleek Single-Row Top Bar */}
-        <header className="relative z-20 flex items-center justify-between gap-3 mb-4">
+        <header className="relative z-20 flex items-center justify-between gap-3 mb-2.5">
           <div className="flex items-center gap-1.5 min-w-0">
             <Link
               href="/openings"
@@ -611,11 +753,11 @@ export function OpeningTrainer({ opening }: { opening: Opening }) {
                   animate={{ opacity: 1, y: 0, scale: 1 }}
                   exit={{ opacity: 0, y: 4, scale: 0.98 }}
                   transition={{ duration: 0.14 }}
-                  className="absolute right-0 mt-2 w-60 rounded-xl bg-[#141210]/95 backdrop-blur-xl border border-white/12 shadow-[0_16px_40px_rgba(0,0,0,0.75)] py-1 z-30"
+                  className="absolute right-0 mt-2 w-64 rounded-xl bg-[#141210]/95 backdrop-blur-xl border border-white/12 shadow-[0_16px_40px_rgba(0,0,0,0.75)] py-1 z-30 max-h-72 overflow-y-auto"
                 >
                   {opening.lines.map((line, idx) => {
                     const isSelected = idx === selectedLineIndex;
-                    const isMastered = masteredIds.includes(line.id);
+                    const lineStage = getLineStage(progressMap, opening.slug, line.id);
                     return (
                       <button
                         key={line.id}
@@ -634,9 +776,7 @@ export function OpeningTrainer({ opening }: { opening: Opening }) {
                           <span className="font-mono text-zinc-500 mr-2">{idx + 1}.</span>
                           {line.name}
                         </span>
-                        {isMastered && (
-                          <CheckCircle2 className="w-3.5 h-3.5 text-[#c29b78] shrink-0" />
-                        )}
+                        <StageDots stage={lineStage} />
                       </button>
                     );
                   })}
@@ -646,19 +786,59 @@ export function OpeningTrainer({ opening }: { opening: Opening }) {
           </div>
         </header>
 
+        {/* Minimalist Stage Indicator Row */}
+        <div className="flex items-center justify-between gap-3 px-0.5 mb-3">
+          <div className="flex items-center gap-2 text-xs">
+            <span className="font-mono text-[#c29b78] font-medium">
+              {stageBadge.counter}
+            </span>
+            <span aria-hidden="true" className="w-1 h-1 rounded-full bg-zinc-700" />
+            <span className="text-zinc-300 font-medium">{stageBadge.label}</span>
+            {savedLineStage === 3 && (
+              <>
+                <span aria-hidden="true" className="w-1 h-1 rounded-full bg-zinc-700" />
+                <span className="text-[10px] uppercase tracking-wider text-[#c29b78]">
+                  Mastered
+                </span>
+              </>
+            )}
+          </div>
+
+          <StageDots stage={savedLineStage} />
+        </div>
+
+        {/* Thin Run Progress Bar */}
+        <div className="h-[2px] w-full rounded-full bg-white/[0.07] overflow-hidden mb-3">
+          <div
+            style={{ width: `${runPct}%` }}
+            className={`h-full rounded-full transition-all duration-200 ${
+              hadMistake && activeRunStage > 0 ? "bg-amber-400" : "bg-[#c29b78]"
+            }`}
+          />
+        </div>
+
+        {/* Pattern Drill Checkpoint Pill */}
+        {isPatternDrillStart && completionState === "none" && (
+          <div className="mb-2.5 inline-flex items-center gap-2 px-2.5 py-1 rounded-full bg-[#c29b78]/10 border border-[#c29b78]/25 text-[11px] font-medium text-[#e6c9a8]">
+            <span>Pattern Drill</span>
+            <span aria-hidden="true" className="w-1 h-1 rounded-full bg-[#c29b78]" />
+            <span>Continue from here ({remainingPlies} plies left)</span>
+          </div>
+        )}
+
         {/* Interactive Chessboard */}
         <div
           className={`relative w-full aspect-square rounded-2xl overflow-hidden border shadow-[0_18px_42px_rgba(0,0,0,0.65)] transition-colors ${
             isWrongFlash
               ? "border-rose-500/80"
-              : completionState === "clean"
+              : completionState === "mastered" || completionState === "advanced"
               ? "border-[#c29b78]/60"
               : "border-white/[0.09]"
           } ${isShaking ? "animate-board-shake" : ""}`}
         >
           <Chessboard
             options={{
-              id: `opening-trainer-${opening.slug}-${activeLine.id}`,
+              id: `opening-trainer-${opening.slug}-${activeLine.id}-${activeRunStage}-${runNonce}`,
               position: fen,
               boardOrientation,
               allowDragging: isPlayerTurn,
@@ -703,16 +883,17 @@ export function OpeningTrainer({ opening }: { opening: Opening }) {
 
         {/* Single Unobtrusive Coaching / Status Line + Minimal Reset */}
         {completionState === "none" && (
-          <div className="mt-3.5 flex items-center justify-between gap-3 px-1">
-            <div className="flex items-center gap-2 min-w-0">
-              {consecutiveMisses >= 2 && statusMessage ? (
-                <Lightbulb className="w-3.5 h-3.5 text-[#c29b78] shrink-0" />
-              ) : statusMessage ? (
-                <AlertCircle className="w-3.5 h-3.5 text-rose-400 shrink-0" />
-              ) : null}
+          <div className="mt-3.5 flex items-start justify-between gap-3 px-0.5">
+            <div className="flex items-start gap-2 min-w-0">
+              {(shouldShowGuidedHint || shouldShowMistakeHint) && (
+                <Lightbulb className="w-3.5 h-3.5 text-[#c29b78] shrink-0 mt-0.5" />
+              )}
+              {statusMessage && !shouldShowMistakeHint && !shouldShowGuidedHint && (
+                <AlertCircle className="w-3.5 h-3.5 text-rose-400 shrink-0 mt-0.5" />
+              )}
               <p
-                className={`text-sm truncate ${
-                  statusMessage && consecutiveMisses < 2
+                className={`text-sm leading-snug ${
+                  statusMessage && !shouldShowMistakeHint
                     ? "text-rose-300"
                     : "text-neutral-300"
                 }`}
@@ -723,9 +904,9 @@ export function OpeningTrainer({ opening }: { opening: Opening }) {
 
             <button
               type="button"
-              onClick={() => resetLine(false)}
+              onClick={() => startLineRun(activeLine.moves, activeRunStage)}
               aria-label="Reset line"
-              className="inline-flex items-center gap-1 text-xs text-zinc-500 hover:text-[#f5f5f5] transition-colors shrink-0 cursor-pointer"
+              className="inline-flex items-center gap-1 text-xs text-zinc-500 hover:text-[#f5f5f5] transition-colors shrink-0 mt-0.5 cursor-pointer"
             >
               <RotateCcw className="w-3.5 h-3.5" />
               <span>Reset</span>
@@ -733,11 +914,11 @@ export function OpeningTrainer({ opening }: { opening: Opening }) {
           </div>
         )}
 
-        {/* Completion Action Strip */}
+        {/* Instant Completion Action Strip (Zero Interstitials / Ads) */}
         <AnimatePresence mode="wait">
-          {completionState === "clean" && (
+          {completionState === "advanced" && (
             <motion.div
-              key="complete-clean"
+              key="stage-advanced"
               initial={{ opacity: 0, y: 6 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -4 }}
@@ -746,14 +927,45 @@ export function OpeningTrainer({ opening }: { opening: Opening }) {
               <div className="flex items-center gap-2 min-w-0">
                 <CheckCircle2 className="w-4 h-4 text-[#c29b78] shrink-0" />
                 <span className="text-sm text-neutral-200 truncate">
-                  Line mastered cleanly
+                  {activeRunStage === 0
+                    ? "Stage 1 complete — ready to recall"
+                    : "Stage 2 complete — ready for drill"}
+                </span>
+              </div>
+              <button
+                type="button"
+                onClick={() =>
+                  startLineRun(activeLine.moves, (activeRunStage + 1) as OpeningStage)
+                }
+                className="h-8 px-3.5 rounded-lg bg-[#c29b78] hover:bg-[#d4b08f] text-[#0a0908] text-xs font-bold inline-flex items-center gap-1 transition-colors shrink-0 cursor-pointer whitespace-nowrap"
+              >
+                <span>
+                  {activeRunStage === 0 ? "Continue to Stage 2/3" : "Continue to Stage 3/3"}
+                </span>
+                <ArrowRight className="w-3.5 h-3.5" />
+              </button>
+            </motion.div>
+          )}
+
+          {completionState === "mastered" && (
+            <motion.div
+              key="stage-mastered"
+              initial={{ opacity: 0, y: 6 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -4 }}
+              className="mt-4 flex items-center justify-between gap-3 px-4 py-3 rounded-xl bg-[#11100e]/90 border border-[#c29b78]/35"
+            >
+              <div className="flex items-center gap-2 min-w-0">
+                <CheckCircle2 className="w-4 h-4 text-[#c29b78] shrink-0" />
+                <span className="text-sm text-neutral-200 truncate">
+                  Line mastered (3/3)
                 </span>
               </div>
               <div className="flex items-center gap-2 shrink-0">
                 <button
                   type="button"
-                  onClick={() => resetLine(false)}
-                  aria-label="Replay line"
+                  onClick={() => startLineRun(activeLine.moves, 3)}
+                  aria-label="Replay random drill"
                   className="h-8 px-2.5 rounded-lg text-xs text-zinc-400 hover:text-[#f5f5f5] transition-colors cursor-pointer"
                 >
                   <RotateCcw className="w-3.5 h-3.5" />
@@ -780,6 +992,42 @@ export function OpeningTrainer({ opening }: { opening: Opening }) {
             </motion.div>
           )}
 
+          {completionState === "drill-done" && (
+            <motion.div
+              key="drill-done"
+              initial={{ opacity: 0, y: 6 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -4 }}
+              className="mt-4 flex items-center justify-between gap-3 px-4 py-3 rounded-xl bg-[#11100e]/90 border border-[#c29b78]/30"
+            >
+              <div className="flex items-center gap-2 min-w-0">
+                <CheckCircle2 className="w-4 h-4 text-[#c29b78] shrink-0" />
+                <span className="text-sm text-neutral-200 truncate">
+                  Clean pattern drill
+                </span>
+              </div>
+              <div className="flex items-center gap-2 shrink-0">
+                <button
+                  type="button"
+                  onClick={() => startLineRun(activeLine.moves, 3)}
+                  className="h-8 px-2.5 rounded-lg text-xs text-zinc-300 hover:text-[#f5f5f5] transition-colors cursor-pointer"
+                >
+                  Again
+                </button>
+                {nextLineIndex !== null && (
+                  <button
+                    type="button"
+                    onClick={() => setSelectedLineIndex(nextLineIndex)}
+                    className="h-8 px-3.5 rounded-lg bg-[#c29b78] hover:bg-[#d4b08f] text-[#0a0908] text-xs font-bold inline-flex items-center gap-1 transition-colors cursor-pointer"
+                  >
+                    <span>Next Line</span>
+                    <ArrowRight className="w-3.5 h-3.5" />
+                  </button>
+                )}
+              </div>
+            </motion.div>
+          )}
+
           {completionState === "mistakes" && (
             <motion.div
               key="complete-mistakes"
@@ -789,11 +1037,11 @@ export function OpeningTrainer({ opening }: { opening: Opening }) {
               className="mt-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 px-4 py-3 rounded-xl bg-[#11100e]/90 border border-white/12"
             >
               <p className="text-sm text-neutral-300">
-                Line complete with mistakes — run it again cleanly to master.
+                Line complete with mistakes — run it again cleanly to advance.
               </p>
               <button
                 type="button"
-                onClick={() => resetLine(false)}
+                onClick={() => startLineRun(activeLine.moves, activeRunStage)}
                 className="h-8 px-3.5 rounded-lg bg-[#c29b78] hover:bg-[#d4b08f] text-[#0a0908] text-xs font-bold inline-flex items-center justify-center gap-1.5 transition-colors shrink-0 cursor-pointer"
               >
                 <RotateCcw className="w-3.5 h-3.5" />
