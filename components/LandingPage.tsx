@@ -147,6 +147,10 @@ export function LandingPage({
           aria-label="Landing Footer Navigation"
           className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-[11px] text-zinc-400 font-medium"
         >
+          <a href="/openings" className="hover:text-[#c29b78] transition-colors">
+            Openings
+          </a>
+          <span className="text-zinc-700">/</span>
           <a href="/guides" className="hover:text-[#c29b78] transition-colors">
             Tactical Guides
           </a>

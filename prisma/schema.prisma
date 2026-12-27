@@ -58,6 +58,7 @@ model User {
   friendOf               Friendship[]    @relation("FriendUsers")
   sentFriendRequests     FriendRequest[] @relation("SentFriendRequests")
   receivedFriendRequests FriendRequest[] @relation("ReceivedFriendRequests")
+  openingProgress        UserOpeningProgress[]
 
   @@index([providerSubscriptionId])
 }
@@ -137,5 +138,19 @@ model PuzzleLike {
 
   @@unique([puzzleId, userId])
   @@index([puzzleId])
+}
+
+model UserOpeningProgress {
+  id          String   @id @default(uuid())
+  userId      String
+  openingSlug String
+  lineId      String
+  masteredAt  DateTime @default(now())
+
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, openingSlug, lineId])
+  @@index([userId])
+  @@index([userId, openingSlug])
 }
 
