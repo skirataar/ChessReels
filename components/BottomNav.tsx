@@ -4,7 +4,7 @@ import React, { useState, useEffect, useRef, useCallback } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { motion } from "framer-motion";
-import { Play, Target, User } from "lucide-react";
+import { Play, BookOpen, Target, User } from "lucide-react";
 import { haptics } from "@/lib/haptics";
 import { isGuestAccount } from "@/lib/guestAccount";
 
@@ -19,6 +19,11 @@ const NAV_ITEMS: NavItem[] = [
     name: "Play",
     href: "/play",
     icon: Play,
+  },
+  {
+    name: "Openings",
+    href: "/openings",
+    icon: BookOpen,
   },
   {
     name: "Practice",
@@ -170,6 +175,7 @@ export function BottomNav() {
   const activeIndex = NAV_ITEMS.findIndex(
     (item) =>
       (item.href === "/play" && (pathname === "/" || pathname === "/play")) ||
+      (item.href === "/openings" && pathname?.startsWith("/openings")) ||
       (item.href === "/practice" && pathname === "/practice") ||
       (item.href === "/stats" && (pathname === "/stats" || pathname === "/profile"))
   );
@@ -338,7 +344,7 @@ export function BottomNav() {
   return (
     <nav
       aria-label="Bottom Navigation"
-      className="fixed bottom-4 left-1/2 -translate-x-1/2 z-50 w-[calc(100%-2rem)] max-w-[360px] pb-[env(safe-area-inset-bottom)] pointer-events-none"
+      className="fixed bottom-4 left-1/2 -translate-x-1/2 z-50 w-[calc(100%-1.5rem)] max-w-[410px] pb-[env(safe-area-inset-bottom)] pointer-events-none"
     >
       {/* Floating Liquid Glass Capsule Shell */}
       <div
@@ -357,7 +363,7 @@ export function BottomNav() {
           onPointerMove={handlePointerMove}
           onPointerUp={(e) => finishPointerInteraction(e, false)}
           onPointerCancel={(e) => finishPointerInteraction(e, true)}
-          className="relative grid grid-cols-3 items-center touch-none select-none"
+          className="relative grid grid-cols-4 items-center touch-none select-none"
         >
           {/* Sliding Active Pill / Magnified Liquid Glass Lens Bubble */}
           {showPill && (
@@ -472,7 +478,7 @@ export function BottomNav() {
                       {hasMounted && item.href === "/practice" && !isPro && (
                         <span
                           data-testid="bottom-nav-practice-lock"
-                          className="absolute -top-1.5 -right-5 px-1 py-[1px] text-[8px] font-bold tracking-widest uppercase rounded-full bg-[#c29b78]/15 text-[#c29b78] border border-[#c29b78]/30"
+                          className="absolute -top-1.5 -right-4 px-1 py-[1px] text-[8px] font-bold tracking-widest uppercase rounded-full bg-[#c29b78]/15 text-[#c29b78] border border-[#c29b78]/30"
                           title="Pro only"
                         >
                           PRO

@@ -42,7 +42,7 @@ import { StreakFlameBadge } from "@/components/StreakFlameBadge";
 import { StreakCalendarDropdown } from "@/components/StreakCalendarDropdown";
 import { useTierQuota } from "@/lib/useTierQuota";
 import { clearGuestLocalSession, isGuestAccount, isGuestUserId } from "@/lib/guestAccount";
-import { RefreshCw, WifiOff, UserPlus, BarChart2, Trophy, Zap, Flame, Crown, Sparkles, User, Snowflake, Target, X, ChevronDown, ArrowRight, BookOpen, GraduationCap, Infinity as InfinityIcon } from "lucide-react";
+import { RefreshCw, WifiOff, UserPlus, BarChart2, Trophy, Zap, Flame, Crown, Sparkles, User, Snowflake, Target, X, ChevronDown, ArrowRight, BookOpen, Infinity as InfinityIcon } from "lucide-react";
 import { ReelAdCard } from "@/components/ReelAdCard";
 import { RewardedAdModal } from "@/components/RewardedAdModal";
 import { motion, AnimatePresence } from "framer-motion";
@@ -2340,16 +2340,6 @@ export function PlayView({
               <span className="font-black text-sm tracking-tight text-[#f5f5f5]">
                 Doom<span className="text-[#c29b78]">Chess</span>
               </span>
-            </Link>
-
-            <Link
-              href="/openings"
-              title="Openings Teacher"
-              aria-label="Openings Teacher"
-              className="inline-flex items-center gap-1 text-[10px] font-medium text-stone-400 hover:text-[#c29b78] transition-colors px-1.5 py-0.5 rounded border border-white/[0.08] hover:border-[#c29b78]/30 hover:bg-white/[0.04]"
-            >
-              <GraduationCap className="w-3 h-3 text-[#c29b78]" />
-              <span className="hidden sm:inline">Openings</span>
             </Link>
 
             <Link
