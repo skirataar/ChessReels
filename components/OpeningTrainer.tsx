@@ -50,6 +50,19 @@ function resolveExpectedMoveCoords(
   return null;
 }
 
+function createShuffledQueue(length: number, avoidFirst?: number): number[] {
+  const arr = Array.from({ length }, (_, i) => i);
+  for (let i = arr.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+  if (avoidFirst !== undefined && arr.length > 1 && arr[0] === avoidFirst) {
+    const swapIdx = 1 + Math.floor(Math.random() * (arr.length - 1));
+    [arr[0], arr[swapIdx]] = [arr[swapIdx], arr[0]];
+  }
+  return arr;
+}
+
 function getRandomCheckpointPly(moves: string[], side: "w" | "b"): number {
   const targetTurn = side === "w" ? 0 : 1;
   const minPly = 2; // always after move 1
@@ -114,8 +127,11 @@ export function OpeningTrainer({ opening }: { opening: Opening }) {
   const lineMenuRef = useRef<HTMLDivElement | null>(null);
 
   const [progressMap, setProgressMap] = useState<OpeningProgressMap>({});
+  const [progressLoaded, setProgressLoaded] = useState(false);
   const [selectedLineIndex, setSelectedLineIndex] = useState(0);
   const [isRandomRecall, setIsRandomRecall] = useState(false);
+  const [recallPositionNum, setRecallPositionNum] = useState(1);
+  const [recallStreak, setRecallStreak] = useState(0);
   const activeLine = opening.lines[selectedLineIndex] || opening.lines[0];
 
   // Current run stage (0 = Learn, 1 = Recall, 2 = Pattern Drill, 3 = Mastered Replay Drill)
@@ -129,6 +145,7 @@ export function OpeningTrainer({ opening }: { opening: Opening }) {
   const wrongFlashTimerRef = useRef<number | null>(null);
   const shakeTimerRef = useRef<number | null>(null);
   const autoNextTimerRef = useRef<number | null>(null);
+  const recallQueueRef = useRef<number[]>([]);
   const lastInitKeyRef = useRef<string>("");
   const didAutoEnterRecallRef = useRef<boolean>(false);
 
@@ -186,14 +203,15 @@ export function OpeningTrainer({ opening }: { opening: Opening }) {
     }
   }, []);
 
-  const pickRandomLineIndex = useCallback(
-    (excludeIdx: number): number => {
-      if (opening.lines.length <= 1) return 0;
-      const pool: number[] = [];
-      for (let i = 0; i < opening.lines.length; i++) {
-        if (i !== excludeIdx) pool.push(i);
+  const popNextFromRecallQueue = useCallback(
+    (avoidIdx?: number): { index: number; posInCycle: number } => {
+      if (opening.lines.length === 0) return { index: 0, posInCycle: 1 };
+      if (recallQueueRef.current.length === 0) {
+        recallQueueRef.current = createShuffledQueue(opening.lines.length, avoidIdx);
       }
-      return pool[Math.floor(Math.random() * pool.length)];
+      const nextIndex = recallQueueRef.current.shift() ?? 0;
+      const posInCycle = opening.lines.length - recallQueueRef.current.length;
+      return { index: nextIndex, posInCycle };
     },
     [opening.lines.length]
   );
@@ -229,17 +247,27 @@ export function OpeningTrainer({ opening }: { opening: Opening }) {
     [clearTimers, opening.side]
   );
 
-  // Hydrate account & progress map
+  // Hydrate account & progress map (set progressLoaded only after local + remote sync resolves)
   useEffect(() => {
+    let cancelled = false;
     setHasMounted(true);
     readAccount();
 
     const local = readLocalOpeningProgress();
     setProgressMap(local);
 
-    loadAndSyncOpeningProgress().then((merged) => {
-      setProgressMap(merged);
-    });
+    loadAndSyncOpeningProgress()
+      .then((merged) => {
+        if (!cancelled) {
+          setProgressMap(merged);
+        }
+      })
+      .catch(() => {})
+      .finally(() => {
+        if (!cancelled) {
+          setProgressLoaded(true);
+        }
+      });
 
     const handleUpdate = (e: Event) => {
       const custom = e as CustomEvent<OpeningProgressMap>;
@@ -252,6 +280,7 @@ export function OpeningTrainer({ opening }: { opening: Opening }) {
     window.addEventListener("plan-updated", readAccount);
     window.addEventListener("storage", readAccount);
     return () => {
+      cancelled = true;
       window.removeEventListener("opening-progress-updated", handleUpdate);
       window.removeEventListener("account-updated", readAccount);
       window.removeEventListener("plan-updated", readAccount);
@@ -260,34 +289,31 @@ export function OpeningTrainer({ opening }: { opening: Opening }) {
   }, [readAccount]);
 
   const launchNextRandomRecall = useCallback(
-    (excludeIdx: number) => {
-      const nextIdx = pickRandomLineIndex(excludeIdx);
+    (avoidIdx?: number) => {
+      const { index: nextIdx, posInCycle } = popNextFromRecallQueue(avoidIdx);
       const nextLine = opening.lines[nextIdx] || opening.lines[0];
       lastInitKeyRef.current = `${opening.slug}:${nextLine.id}`;
       setIsRandomRecall(true);
+      setRecallPositionNum(posInCycle);
       setSelectedLineIndex(nextIdx);
       startLineRun(nextLine.moves, 3);
     },
-    [opening.lines, opening.slug, pickRandomLineIndex, startLineRun]
+    [opening.lines, opening.slug, popNextFromRecallQueue, startLineRun]
   );
 
-  // Initialize board: auto-enter Mastery Recall if all lines are stage 3
+  // Initialize board AFTER progressLoaded hydrates: auto-enter Mastery Recall if all lines are stage 3
   useEffect(() => {
-    if (!hasMounted) return;
+    if (!hasMounted || !progressLoaded) return;
     if (!didAutoEnterRecallRef.current) {
       didAutoEnterRecallRef.current = true;
-      const localMap = readLocalOpeningProgress();
-      const allMastered =
+      const isOpeningMastered =
         opening.lines.length > 0 &&
-        opening.lines.every((line) => getLineStage(localMap, opening.slug, line.id) === 3);
+        opening.lines.every((l) => getLineStage(progressMap, opening.slug, l.id) >= 3);
 
-      if (allMastered) {
-        const startIdx = Math.floor(Math.random() * opening.lines.length);
-        const startLine = opening.lines[startIdx];
-        lastInitKeyRef.current = `${opening.slug}:${startLine.id}`;
-        setIsRandomRecall(true);
-        setSelectedLineIndex(startIdx);
-        startLineRun(startLine.moves, 3);
+      if (isOpeningMastered) {
+        recallQueueRef.current = createShuffledQueue(opening.lines.length);
+        setRecallStreak(0);
+        launchNextRandomRecall();
         return () => clearTimers();
       }
     }
@@ -295,10 +321,21 @@ export function OpeningTrainer({ opening }: { opening: Opening }) {
     const key = `${opening.slug}:${activeLine.id}`;
     if (lastInitKeyRef.current === key) return;
     lastInitKeyRef.current = key;
-    const savedStage = getLineStage(readLocalOpeningProgress(), opening.slug, activeLine.id);
+    const savedStage = getLineStage(progressMap, opening.slug, activeLine.id);
     startLineRun(activeLine.moves, savedStage);
     return () => clearTimers();
-  }, [hasMounted, opening.slug, opening.lines, activeLine.id, activeLine.moves, startLineRun, clearTimers]);
+  }, [
+    hasMounted,
+    progressLoaded,
+    progressMap,
+    opening.slug,
+    opening.lines,
+    activeLine.id,
+    activeLine.moves,
+    launchNextRandomRecall,
+    startLineRun,
+    clearTimers,
+  ]);
 
   // Close line menu on outside click
   useEffect(() => {
@@ -373,17 +410,19 @@ export function OpeningTrainer({ opening }: { opening: Opening }) {
       // Stage 3 replay / Mastery Recall drill
       if (isRandomRecall) {
         if (madeMistake) {
+          setRecallStreak(0);
           setCompletionState("mistakes");
           soundManager.play("move-opponent");
           return;
         }
+        setRecallStreak((s) => s + 1);
         setCompletionState("drill-done");
         soundManager.playSuccess();
         haptics.trigger("solve");
         if (autoNextTimerRef.current !== null) window.clearTimeout(autoNextTimerRef.current);
         autoNextTimerRef.current = window.setTimeout(() => {
           launchNextRandomRecall(selectedLineIndex);
-        }, 800);
+        }, 900);
         return;
       }
 
@@ -659,8 +698,8 @@ export function OpeningTrainer({ opening }: { opening: Opening }) {
   const nextLineIndex =
     selectedLineIndex + 1 < opening.lines.length ? selectedLineIndex + 1 : null;
 
-  // Loading state during mount to avoid Pro lock-screen flash
-  if (!hasMounted) {
+  // Loading state during mount & progress hydration to avoid flashes / stale mode checks
+  if (!hasMounted || !progressLoaded) {
     return (
       <div className="min-h-screen w-full bg-[#0a0908] flex items-center justify-center pb-28">
         <div className="w-7 h-7 rounded-full border-2 border-[#c29b78] border-t-transparent animate-spin" />
@@ -827,6 +866,13 @@ export function OpeningTrainer({ opening }: { opening: Opening }) {
                   type="button"
                   onClick={() => {
                     setIsLineMenuOpen(false);
+                    if (!isRandomRecall) {
+                      recallQueueRef.current = createShuffledQueue(
+                        opening.lines.length,
+                        selectedLineIndex
+                      );
+                      setRecallStreak(0);
+                    }
                     launchNextRandomRecall(selectedLineIndex);
                   }}
                   className={`w-full px-4 py-3 flex items-center justify-between gap-3 text-left text-xs border-b border-white/[0.08] transition-colors cursor-pointer ${
@@ -837,10 +883,10 @@ export function OpeningTrainer({ opening }: { opening: Opening }) {
                 >
                   <span className="inline-flex items-center gap-2">
                     <Shuffle className="w-3.5 h-3.5 shrink-0" />
-                    <span>Random Recall</span>
+                    <span>Random Recall Mode</span>
                   </span>
                   <span className="font-mono text-[10px] text-zinc-500 shrink-0">
-                    All lines
+                    {opening.lines.length} lines
                   </span>
                 </button>
 
@@ -880,32 +926,58 @@ export function OpeningTrainer({ opening }: { opening: Opening }) {
           </AnimatePresence>
         </header>
 
-        {/* Active Line Name & Minimalist Stage Indicator Row */}
+        {/* Active Line Name & Minimalist Stage / Recall Indicator Row */}
         <div className="flex items-center justify-between gap-3 px-0.5 mb-2.5">
-          <div className="min-w-0">
-            <div className="text-sm font-medium text-zinc-100 leading-snug line-clamp-1">
-              {activeLine.name}
-            </div>
-            <div className="flex items-center gap-2 text-xs mt-0.5">
-              <span className="font-mono text-[#c29b78] font-medium">
-                {stageBadge.counter}
-              </span>
-              <span aria-hidden="true" className="w-1 h-1 rounded-full bg-zinc-700" />
-              <span className="text-zinc-400">{stageBadge.label}</span>
-              {savedLineStage === 3 && (
-                <>
-                  <span aria-hidden="true" className="w-1 h-1 rounded-full bg-zinc-700" />
-                  <span className="text-[10px] uppercase tracking-wider text-[#c29b78]">
-                    Mastered
-                  </span>
-                </>
-              )}
-            </div>
-          </div>
+          {isRandomRecall ? (
+            <>
+              <div className="min-w-0">
+                <div className="flex items-center gap-2 text-xs font-medium text-[#c29b78]">
+                  <span>Mastery Recall</span>
+                  <span aria-hidden="true" className="w-1 h-1 rounded-full bg-[#c29b78]/60" />
+                  <span className="text-zinc-300 font-normal">Random Positions</span>
+                </div>
+                <div className="text-xs text-zinc-500 mt-0.5 line-clamp-1">
+                  {activeLine.name}
+                </div>
+              </div>
 
-          <div className="shrink-0 self-end pb-1">
-            <StageDots stage={savedLineStage} />
-          </div>
+              <div className="flex flex-col items-end gap-0.5 shrink-0 font-mono text-[11px]">
+                <span className="text-zinc-300">
+                  Position {recallPositionNum} / {opening.lines.length}
+                </span>
+                {recallStreak > 0 && (
+                  <span className="text-[#c29b78]">{recallStreak} streak</span>
+                )}
+              </div>
+            </>
+          ) : (
+            <>
+              <div className="min-w-0">
+                <div className="text-sm font-medium text-zinc-100 leading-snug line-clamp-1">
+                  {activeLine.name}
+                </div>
+                <div className="flex items-center gap-2 text-xs mt-0.5">
+                  <span className="font-mono text-[#c29b78] font-medium">
+                    {stageBadge.counter}
+                  </span>
+                  <span aria-hidden="true" className="w-1 h-1 rounded-full bg-zinc-700" />
+                  <span className="text-zinc-400">{stageBadge.label}</span>
+                  {savedLineStage === 3 && (
+                    <>
+                      <span aria-hidden="true" className="w-1 h-1 rounded-full bg-zinc-700" />
+                      <span className="text-[10px] uppercase tracking-wider text-[#c29b78]">
+                        Mastered
+                      </span>
+                    </>
+                  )}
+                </div>
+              </div>
+
+              <div className="shrink-0 self-end pb-1">
+                <StageDots stage={savedLineStage} />
+              </div>
+            </>
+          )}
         </div>
 
         {/* Thin Run Progress Bar */}
@@ -1114,7 +1186,7 @@ export function OpeningTrainer({ opening }: { opening: Opening }) {
                     onClick={() => launchNextRandomRecall(selectedLineIndex)}
                     className="h-8 px-3.5 rounded-lg bg-[#c29b78] hover:bg-[#d4b08f] text-[#0a0908] text-xs font-bold inline-flex items-center gap-1 transition-colors cursor-pointer whitespace-nowrap"
                   >
-                    <span>Next Random Position</span>
+                    <span>Next Position</span>
                     <ArrowRight className="w-3.5 h-3.5" />
                   </button>
                 ) : (
@@ -1152,7 +1224,7 @@ export function OpeningTrainer({ opening }: { opening: Opening }) {
             >
               <p className="text-sm text-neutral-300">
                 {isRandomRecall
-                  ? "Mistake — try another"
+                  ? "Completed with mistakes"
                   : "Line complete with mistakes — run it again cleanly to advance."}
               </p>
               <div className="flex items-center gap-2 shrink-0">
@@ -1171,7 +1243,7 @@ export function OpeningTrainer({ opening }: { opening: Opening }) {
                       onClick={() => launchNextRandomRecall(selectedLineIndex)}
                       className="h-8 px-3.5 rounded-lg bg-[#c29b78] hover:bg-[#d4b08f] text-[#0a0908] text-xs font-bold inline-flex items-center justify-center gap-1 transition-colors whitespace-nowrap cursor-pointer"
                     >
-                      <span>Next Random Position</span>
+                      <span>Next Position</span>
                       <ArrowRight className="w-3.5 h-3.5" />
                     </button>
                   </>
