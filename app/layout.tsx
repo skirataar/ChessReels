@@ -24,6 +24,9 @@ export const metadata: Metadata = {
   title: "Doomchess | Tactical Chess Puzzles & Endless Training",
   description: "Turn doomscrolling into tactical chess mastery. Solve bite-sized chess puzzles, track your ELO, and master opening repertoires.",
   metadataBase: new URL("https://doomchess.online"),
+  alternates: {
+    canonical: "./",
+  },
   manifest: "/manifest.json?v=2",
   appleWebApp: {
     capable: true,

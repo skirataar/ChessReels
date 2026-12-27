@@ -701,7 +701,7 @@ export function OpeningTrainer({ opening }: { opening: Opening }) {
   // Loading state during mount & progress hydration to avoid flashes / stale mode checks
   if (!hasMounted || !progressLoaded) {
     return (
-      <div className="min-h-screen w-full bg-[#0a0908] flex items-center justify-center pb-28">
+      <div className="min-h-[460px] w-full bg-[#0a0908] flex items-center justify-center py-20">
         <div className="w-7 h-7 rounded-full border-2 border-[#c29b78] border-t-transparent animate-spin" />
       </div>
     );
@@ -710,8 +710,8 @@ export function OpeningTrainer({ opening }: { opening: Opening }) {
   // Route Guard: Locked Opening for Free / Guest Users
   if (!isUnlocked) {
     return (
-      <div className="min-h-screen w-full bg-[#0a0908] text-[#f5f5f5] selection:bg-[#c29b78] selection:text-[#0a0908]">
-        <div className="max-w-md mx-auto px-4 pt-12 pb-28 flex flex-col">
+      <div className="w-full bg-[#0a0908] text-[#f5f5f5] selection:bg-[#c29b78] selection:text-[#0a0908]">
+        <div className="max-w-md mx-auto px-4 pt-10 pb-12 flex flex-col">
           <Link
             href="/openings"
             className="inline-flex items-center gap-1 text-xs font-medium text-zinc-400 hover:text-[#f5f5f5] transition-colors self-start mb-12"
@@ -809,8 +809,8 @@ export function OpeningTrainer({ opening }: { opening: Opening }) {
   const runPct = Math.round((donePlies / totalRunPlies) * 100);
 
   return (
-    <div className="min-h-screen w-full bg-[#0a0908] text-[#f5f5f5] selection:bg-[#c29b78] selection:text-[#0a0908]">
-      <div className="max-w-md mx-auto px-4 pt-6 sm:pt-8 pb-28">
+    <div className="w-full bg-[#0a0908] text-[#f5f5f5] selection:bg-[#c29b78] selection:text-[#0a0908]">
+      <div className="max-w-md mx-auto px-4 pt-6 sm:pt-8 pb-10">
         {/* Sleek Single-Row Top Bar (Full-width anchor for dropdown) */}
         <header ref={lineMenuRef} className="relative z-[60] mb-2">
           <div className="flex items-center justify-between gap-3">
