@@ -325,12 +325,14 @@ export function ProfileView({
     window.addEventListener("plan-updated", syncLocalData);
     window.addEventListener("bookmarks-updated", syncLocalData);
     window.addEventListener("target-elo-updated", syncLocalData);
+    window.addEventListener("chessreels-user-stats-updated", syncLocalData);
     window.addEventListener("opening-progress-updated", handleOpeningProgressUpdate);
     return () => {
       window.removeEventListener("account-updated", syncLocalData);
       window.removeEventListener("plan-updated", syncLocalData);
       window.removeEventListener("bookmarks-updated", syncLocalData);
       window.removeEventListener("target-elo-updated", syncLocalData);
+      window.removeEventListener("chessreels-user-stats-updated", syncLocalData);
       window.removeEventListener("opening-progress-updated", handleOpeningProgressUpdate);
     };
   }, [propUserAccount, propElo, propStreak]);

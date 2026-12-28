@@ -29,6 +29,7 @@ import {
   isOpeningFullyMastered,
   loadAndSyncOpeningProgress,
   readLocalOpeningProgress,
+  touchOpeningDailyStreak,
   type OpeningProgressMap,
   type OpeningStage,
 } from "@/lib/openingProgress";
@@ -622,6 +623,8 @@ export function OpeningTrainer({ opening }: { opening: Opening }) {
             loadRecallRunPosition(nextPosIdx, recallRunLines);
           }, 780);
         } else {
+          // 5-Position Recall Run complete -> update daily streak once per day
+          touchOpeningDailyStreak();
           const cleanTotal = nextResults.filter((r) => r === "clean").length;
           autoNextTimerRef.current = window.setTimeout(() => {
             setIsRecallSummaryOpen(true);
@@ -692,6 +695,7 @@ export function OpeningTrainer({ opening }: { opening: Opening }) {
       setCompletionState("drill-done");
       soundManager.playSuccess();
       haptics.trigger("solve");
+      touchOpeningDailyStreak();
     },
     [
       activeRunStage,

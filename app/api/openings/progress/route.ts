@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import prisma, { withDbRetry, sanitizeDbError } from "@/lib/prisma";
 import { isGuestUserId } from "@/lib/guestAccount";
 import { getOpeningBySlug } from "@/lib/openings";
+import { touchUserDailyStreakInDb } from "@/lib/streakServer";
 
 const NO_CACHE_HEADERS = {
   "Cache-Control": "no-store, no-cache, must-revalidate, proxy-revalidate, max-age=0",
@@ -145,11 +146,14 @@ export async function POST(request: NextRequest) {
       })
     );
 
+    const streak = await touchUserDailyStreakInDb(targetUserId, body?.today);
+
     return NextResponse.json({
       success: true,
       openingSlug,
       lineId,
       stage: finalStage,
+      streak,
     });
   } catch (error) {
     console.error("[/api/openings/progress POST] Error:", error);

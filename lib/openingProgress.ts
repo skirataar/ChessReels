@@ -1,6 +1,8 @@
 "use client";
 
 import { isGuestAccount } from "@/lib/guestAccount";
+import { getTodayDateString } from "@/lib/streakLogic";
+import { hydrateStreakFromDb, touchDailyStreakLocal } from "@/lib/useStreak";
 
 export type OpeningStage = 0 | 1 | 2 | 3;
 export type OpeningProgressMap = Record<string, Record<string, OpeningStage>>;
@@ -174,6 +176,28 @@ export async function loadAndSyncOpeningProgress(): Promise<OpeningProgressMap> 
   }
 }
 
+export async function touchOpeningDailyStreak(): Promise<void> {
+  touchDailyStreakLocal();
+
+  const userId = getRegisteredUserId();
+  if (!userId) return;
+
+  try {
+    const res = await fetch("/api/streak/touch", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ userId, today: getTodayDateString() }),
+    });
+    if (!res.ok) return;
+    const data = await res.json();
+    if (data?.streak) {
+      hydrateStreakFromDb(data.streak);
+    }
+  } catch {
+    // Local streak is already updated; DB sync will occur on next action
+  }
+}
+
 export async function advanceLineStage(
   openingSlug: string,
   lineId: string,
@@ -192,14 +216,29 @@ export async function advanceLineStage(
   };
   writeLocalOpeningProgress(next);
 
+  // Immediately update local daily streak (once per calendar day)
+  touchDailyStreakLocal();
+
   const userId = getRegisteredUserId();
   if (userId) {
     try {
-      await fetch("/api/openings/progress", {
+      const res = await fetch("/api/openings/progress", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ userId, openingSlug, lineId, stage: nextStage }),
+        body: JSON.stringify({
+          userId,
+          openingSlug,
+          lineId,
+          stage: nextStage,
+          today: getTodayDateString(),
+        }),
       });
+      if (res.ok) {
+        const data = await res.json();
+        if (data?.streak) {
+          hydrateStreakFromDb(data.streak);
+        }
+      }
     } catch {
       // Local progress is already saved; remote sync will retry next visit
     }
