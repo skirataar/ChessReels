@@ -149,4 +149,76 @@ export const OPENING_GUIDES: Record<string, OpeningGuideContent> = {
     whoShouldPlay:
       "Well suited for creative, flexible players who enjoy hypermodern provocation, asymmetric fighting positions, and punishing overextended centers.",
   },
+  "vs-caro-kann": {
+    styleTag: "Space & Central Clamp",
+    corePlan: [
+      "Facing the Caro-Kann Defense (1.e4 c6) as White demands practical ways to challenge Black's rock-solid c6-d5 pawn chain. In the Advance Short System (3.e5 Bf5 4.Nf3), White claims immediate space while developing smoothly with Be2, O-O, and Be3 to blunt Black's ...c5 counterplay. Players looking for immediate kingside fire can choose the sharp Tal Variation (4.h4) or Bayonet Attack (g4), forcing Black onto the defensive from move four.",
+      "Beyond the Advance, White can alter the pawn structure dramatically with the Panov-Botvinnik Attack (3.exd5 cxd5 4.c4), inviting an open, piece-active battle around an isolated d5 pawn. Club players also score heavily with the aggressive Fantasy Variation (3.f3) or the flexible Two Knights Attack (2.Nf3 d5 3.Nc3), turning quiet Caro-Kann positions into tactical terrain.",
+    ],
+    whoShouldPlay:
+      "Essential for 1.e4 players tired of hitting a brick wall against Caro-Kann specialists who want concrete plans across both closed and open pawn structures.",
+  },
+  "vs-sicilian": {
+    styleTag: "Dynamic & Anti-Theory",
+    corePlan: [
+      "Because 1...c5 is Black's highest-scoring reply to 1.e4, White needs sharp, reliable counterplay whether avoiding or entering the Open Sicilian. Practical systems like the Alapin (2.c3) steer straight toward clean d4-e5 space and harmonious piece play, while the Rossolimo (3.Bb5 vs Nc6) and Moscow (3.Bb5+ vs d6) immediately challenge Black's pawn structure and king coordination.",
+      "When Black allows Open Sicilian battles, White commands devastating opposite-side castling attacks with the English Attack against the Najdorf, the Yugoslav Attack against the Dragon, and the Richter-Rauzer against the Classical setup. Meanwhile, the Grand Prix Attack (f4) and Closed Sicilian give White direct kingside attacking patterns with far less theory.",
+    ],
+    whoShouldPlay:
+      "Built for 1.e4 players at any level who want decisive, principled weapons against every major Sicilian move order.",
+  },
+  "vs-kings-indian": {
+    styleTag: "Space & Central Control",
+    corePlan: [
+      "Against the King's Indian Defense (1.d4 Nf6 2.c4 g6 3.Nc3 Bg7), White is invited to build an imposing central footprint before Black strikes back with ...e5 or ...c5. Aggressive weapons like the Four Pawns Attack (5.f4) and Samisch Variation (5.f3) cement the center, deny Black's kingside knight active squares, and prepare either an explosive central break or a queenside-castled pawn storm.",
+      "In classical setups, White locks the center with d5 and races on the queenside with Ne1-d3-c5 or the sharp Bayonet Attack (9.b4), while the Makogonov (h3) and Fianchetto systems choke Black's counterplay early. Mastering how to time d5, trade dark-squared bishops, and contain ...f5 breaks turns Black's favorite attacking defense into a target.",
+    ],
+    whoShouldPlay:
+      "Ideal for 1.d4 players who want to seize lasting central space and dismantle Black's kingside counterattacks with precision.",
+  },
+  "vs-french": {
+    styleTag: "Chains & Tactical Strikes",
+    corePlan: [
+      "Challenging the French Defense (1.e4 e6 2.d4 d5) revolves around attacking Black's cramped light-squared bishop and exploiting dark-square holes after Black trades off the e6-f8 diagonal. The Advance Variation (3.e5) locks in lasting central space, while the Milner-Barry Gambit and 6.a3 setups punish Black's queenside slowness. Meanwhile, the Tarrasch (3.Nd2) keeps c3 free to support d4 without allowing the Winawer pin.",
+      "Against Black's sharpest lines in the Classical 3.Nc3, White meets 3...Bb4 with the razor-sharp Winawer Poisoned Pawn (7.Qg4) or positional dark-square control, and meets 3...Nf6 with the Burn, Steinitz, or Alekhine-Chatard gambits. Adding the Exchange Monte Carlo (4.c4) or King's Indian Attack completes a versatile anti-French toolkit.",
+    ],
+    whoShouldPlay:
+      "Suited to 1.e4 players seeking both structured positional squeezes and fierce tactical counter-punches against French setups.",
+  },
+  "vs-slav": {
+    styleTag: "Precision & Pressure",
+    corePlan: [
+      "The Slav Defense (1.d4 d5 2.c4 c6) fortifies d5 without blocking the c8 bishop, demanding accurate move orders from White. In the Classical Mainline (4...dxc4 5.a4), White halts ...b5 immediately and fights for central dominance with e3, Ne5, or the ambitious Slav Gambit (5.e4). Alternatively, the Slow Slav (4.e3) hunts down Black's light-squared bishop with Nh4 to claim the bishop pair.",
+      "When Black reinforces with ...e6 into Semi-Slav territory, White chooses between solid positional setups like 5.e3 and the Meran Attack, or enters razor-sharp tactical waters via the Anti-Moscow and Botvinnik 5.Bg5 lines. Knowing the Exchange Slav with Bf4 gives White a dependable way to create queenside pressure cleanly.",
+    ],
+    whoShouldPlay:
+      "Tailored for 1.d4 players looking to crack open Black's toughest queen's pawn defense without falling into passive symmetry.",
+  },
+  "vs-nimzo-indian": {
+    styleTag: "Structural & Dynamic",
+    corePlan: [
+      "Because 1.d4 Nf6 2.c4 e6 3.Nc3 Bb4 pins the knight and fights directly for e4, White must decide right on move four how to reshape the game. The Rubinstein (4.e3) prioritizes rapid kingside development and dynamic central expansion with e4, whereas the Classical (4.Qc2) preserves a pristine queenside pawn structure at the cost of a queen tempo.",
+      "Players who embrace doubled c-pawns for a massive center and two unopposed bishops thrive with the Samisch (4.a3) and 4.f3 systems, aiming to roll over Black with e4 and kingside attacks. Meanwhile, the Kasparov (4.Nf3), Leningrad (4.Bg5), and Romanishin (4.g3) variations test Black's flexibility across every pawn structure.",
+    ],
+    whoShouldPlay:
+      "Designed for ambitious 1.d4 players who want clear strategic blueprints against one of Black's most respected master-level defenses.",
+  },
+  "vs-scandinavian": {
+    styleTag: "Tempo & Open Files",
+    corePlan: [
+      "When Black plays 1.e4 d5 2.exd5, White immediately gains free development tempos against Black's exposed pieces. Against 2...Qxd5 3.Nc3, Black's queen must spend precious early moves retreating to a5, d6, or d8 while White builds a commanding pawn center with d4, Nf3, Bc4, and Bd2 discovery threats.",
+      "Against the Modern 2...Nf6 setup, White answers calmly with 3.d4 or 3.c4, refusing to cling passively to the extra pawn when doing so costs development. Instead, White wins space with c4, refutes unsound gambits like the Icelandic and Portuguese with crisp piece coordination, and transitions smoothly into a superior middlegame.",
+    ],
+    whoShouldPlay:
+      "Perfect for 1.e4 players who want to punish early queen sorties and turn unsound sidelines into effortless central advantages.",
+  },
+  "vs-pirc": {
+    styleTag: "Attack & Space",
+    corePlan: [
+      "Allowing White an uncontested e4-d4 center in the Pirc and Modern Defenses invites relentless pressure if White knows the sharpest setups. The Austrian Attack (4.f4) grabs maximum space and threatens immediate e5 central breakthroughs or h4 flank storms, while the 150 Attack (Be3, Qd2, f3, O-O-O) lines up a direct battery to trade off Black's g7 defender and checkmate on the h-file.",
+      "For players who prefer flexible positional dominance, the Classical (Be2, O-O) and Byrne System (4.Bg5) tie Black down without overextending, while a4 clamps down on ...b5 counterplay. Knowing how to coordinate against both ...c5 and ...e5 breaks ensures White keeps a clear initiative from move one.",
+    ],
+    whoShouldPlay:
+      "Great for 1.e4 players who enjoy building imposing pawn centers and launching crisp, well-coordinated kingside attacks.",
+  },
 };

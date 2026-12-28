@@ -127,6 +127,21 @@ export default function OpeningsPage() {
     return OPENINGS.filter((opening) => opening.side === sideFilter);
   }, [isSearching, normalizedQuery, sideFilter]);
 
+  const groupedSections = useMemo(() => {
+    const repertoire = filteredOpenings.filter(
+      (opening) => (opening.category ?? "repertoire") === "repertoire"
+    );
+    const counters = filteredOpenings.filter(
+      (opening) => opening.category === "counter"
+    );
+    const showHeaders = repertoire.length > 0 && counters.length > 0;
+
+    return [
+      { id: "repertoire", label: "REPERTOIRE", items: repertoire, showHeader: showHeaders },
+      { id: "counter", label: "COUNTERS", items: counters, showHeader: showHeaders },
+    ].filter((section) => section.items.length > 0);
+  }, [filteredOpenings]);
+
   const handleLockedClick = () => {
     setIsPaywallOpen(true);
   };
@@ -282,114 +297,143 @@ export default function OpeningsPage() {
             </button>
           </div>
         ) : (
-          <section
+          <div
             key={isSearching ? `search-${normalizedQuery}` : `side-${sideFilter}`}
-            className="rounded-2xl bg-[#12100e]/80 backdrop-blur-xl border border-white/[0.06] divide-y divide-white/[0.06] overflow-hidden shadow-[0_12px_36px_rgba(0,0,0,0.4)]"
+            className="space-y-6"
           >
-            {filteredOpenings.map((opening, idx) => {
-              const unlocked = isOpeningUnlocked(opening, effectiveIsPro);
-              const totalLines = opening.lines.length;
-              const stats = getOpeningStats(opening);
-              const isOpeningMastered = stats.masteredCount === totalLines && totalLines > 0;
-
-              const rowContent = (
-                <div className="flex items-center justify-between gap-4 px-4 sm:px-5 py-4">
-                  {/* Left: Side dot, Name, ECO + line count */}
-                  <div className="flex items-center gap-3.5 min-w-0">
-                    <SideSwatch side={opening.side} />
-                    <div className="min-w-0">
-                      <div className="text-[15px] font-medium tracking-tight text-[#f5f5f5] truncate">
-                        {opening.name}
-                      </div>
-                      <div className="flex items-center gap-2 mt-0.5 text-xs text-zinc-500">
-                        <span className="font-mono tabular-nums text-zinc-400">
-                          {opening.eco}
-                        </span>
-                        <span
-                          aria-hidden="true"
-                          className="w-1 h-1 rounded-full bg-zinc-700"
-                        />
-                        <span className="tabular-nums">{totalLines} lines</span>
-                        {isSearching && (
-                          <>
-                            <span
-                              aria-hidden="true"
-                              className="w-1 h-1 rounded-full bg-zinc-700"
-                            />
-                            <span>{opening.side === "w" ? "White" : "Black"}</span>
-                          </>
-                        )}
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* Right: Progress + Chevron (Unlocked) OR Lock + PRO pill (Locked) */}
-                  {unlocked ? (
-                    <div className="flex items-center gap-3.5 shrink-0">
-                      <div className="flex flex-col items-end gap-1.5">
-                        <div className="flex items-center gap-2">
-                          {isOpeningMastered && (
-                            <span className="inline-flex items-center gap-0.5" aria-label="All lines mastered">
-                              <span className="w-1.5 h-1.5 rounded-full bg-[#c29b78]" />
-                              <span className="w-1.5 h-1.5 rounded-full bg-[#c29b78]" />
-                              <span className="w-1.5 h-1.5 rounded-full bg-[#c29b78]" />
-                            </span>
-                          )}
-                          <span className="font-mono tabular-nums text-xs text-zinc-400 leading-none">
-                            {stats.masteredCount}/{totalLines}
-                          </span>
-                        </div>
-                        <div className="w-14 h-[2px] rounded-full bg-white/[0.08] overflow-hidden">
-                          <div
-                            style={{ width: `${stats.percent}%` }}
-                            className="h-full rounded-full bg-[#c29b78] transition-all duration-300"
-                          />
-                        </div>
-                      </div>
-                      <ChevronRight className="w-4 h-4 text-zinc-600 group-hover:text-[#c29b78] group-hover:translate-x-0.5 transition-all" />
-                    </div>
-                  ) : (
-                    <div className="flex items-center gap-2 shrink-0">
-                      <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold tracking-wider uppercase text-[#c29b78] border border-[#c29b78]/30 bg-[#c29b78]/5">
-                        PRO
-                      </span>
-                      <Lock className="w-3.5 h-3.5 text-zinc-400" strokeWidth={1.9} />
-                    </div>
-                  )}
-                </div>
-              );
+            {groupedSections.map((section, sectionIdx) => {
+              const baseIdx = groupedSections
+                .slice(0, sectionIdx)
+                .reduce((acc, s) => acc + s.items.length, 0);
 
               return (
-                <motion.div
-                  key={opening.slug}
-                  initial={{ opacity: 0, y: 6 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{
-                    duration: 0.22,
-                    delay: Math.min(idx * 0.025, 0.25),
-                    ease: IOS_EASE,
-                  }}
-                >
-                  {unlocked ? (
-                    <Link
-                      href={`/openings/${opening.slug}`}
-                      className="group block bg-transparent hover:bg-[#191613] active:scale-[0.985] transition-all"
-                    >
-                      {rowContent}
-                    </Link>
-                  ) : (
-                    <button
-                      type="button"
-                      onClick={handleLockedClick}
-                      className="group block w-full text-left bg-transparent hover:bg-[#191613] opacity-65 hover:opacity-90 active:scale-[0.985] transition-all cursor-pointer"
-                    >
-                      {rowContent}
-                    </button>
+                <div key={section.id}>
+                  {section.showHeader && (
+                    <div className="flex items-center gap-3 px-1 mb-2.5">
+                      <span className="text-[10px] font-semibold uppercase tracking-[0.16em] text-zinc-500">
+                        {section.label}
+                      </span>
+                      <div className="h-px flex-1 bg-white/[0.06]" />
+                      <span className="font-mono tabular-nums text-[10px] text-zinc-600">
+                        {section.items.length}
+                      </span>
+                    </div>
                   )}
-                </motion.div>
+
+                  <section className="rounded-2xl bg-[#12100e]/80 backdrop-blur-xl border border-white/[0.06] divide-y divide-white/[0.06] overflow-hidden shadow-[0_12px_36px_rgba(0,0,0,0.4)]">
+                    {section.items.map((opening, itemIdx) => {
+                      const idx = baseIdx + itemIdx;
+                      const unlocked = isOpeningUnlocked(opening, effectiveIsPro);
+                      const totalLines = opening.lines.length;
+                      const stats = getOpeningStats(opening);
+                      const isOpeningMastered =
+                        stats.masteredCount === totalLines && totalLines > 0;
+
+                      const rowContent = (
+                        <div className="flex items-center justify-between gap-4 px-4 sm:px-5 py-4">
+                          {/* Left: Side dot, Name, ECO + line count */}
+                          <div className="flex items-center gap-3.5 min-w-0">
+                            <SideSwatch side={opening.side} />
+                            <div className="min-w-0">
+                              <div className="text-[15px] font-medium tracking-tight text-[#f5f5f5] truncate">
+                                {opening.name}
+                              </div>
+                              <div className="flex items-center gap-2 mt-0.5 text-xs text-zinc-500">
+                                <span className="font-mono tabular-nums text-zinc-400">
+                                  {opening.eco}
+                                </span>
+                                <span
+                                  aria-hidden="true"
+                                  className="w-1 h-1 rounded-full bg-zinc-700"
+                                />
+                                <span className="tabular-nums">{totalLines} lines</span>
+                                {isSearching && (
+                                  <>
+                                    <span
+                                      aria-hidden="true"
+                                      className="w-1 h-1 rounded-full bg-zinc-700"
+                                    />
+                                    <span>{opening.side === "w" ? "White" : "Black"}</span>
+                                  </>
+                                )}
+                              </div>
+                            </div>
+                          </div>
+
+                          {/* Right: Progress + Chevron (Unlocked) OR Lock + PRO pill (Locked) */}
+                          {unlocked ? (
+                            <div className="flex items-center gap-3.5 shrink-0">
+                              <div className="flex flex-col items-end gap-1.5">
+                                <div className="flex items-center gap-2">
+                                  {isOpeningMastered && (
+                                    <span
+                                      className="inline-flex items-center gap-0.5"
+                                      aria-label="All lines mastered"
+                                    >
+                                      <span className="w-1.5 h-1.5 rounded-full bg-[#c29b78]" />
+                                      <span className="w-1.5 h-1.5 rounded-full bg-[#c29b78]" />
+                                      <span className="w-1.5 h-1.5 rounded-full bg-[#c29b78]" />
+                                    </span>
+                                  )}
+                                  <span className="font-mono tabular-nums text-xs text-zinc-400 leading-none">
+                                    {stats.masteredCount}/{totalLines}
+                                  </span>
+                                </div>
+                                <div className="w-14 h-[2px] rounded-full bg-white/[0.08] overflow-hidden">
+                                  <div
+                                    style={{ width: `${stats.percent}%` }}
+                                    className="h-full rounded-full bg-[#c29b78] transition-all duration-300"
+                                  />
+                                </div>
+                              </div>
+                              <ChevronRight className="w-4 h-4 text-zinc-600 group-hover:text-[#c29b78] group-hover:translate-x-0.5 transition-all" />
+                            </div>
+                          ) : (
+                            <div className="flex items-center gap-2 shrink-0">
+                              <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold tracking-wider uppercase text-[#c29b78] border border-[#c29b78]/30 bg-[#c29b78]/5">
+                                PRO
+                              </span>
+                              <Lock className="w-3.5 h-3.5 text-zinc-400" strokeWidth={1.9} />
+                            </div>
+                          )}
+                        </div>
+                      );
+
+                      return (
+                        <motion.div
+                          key={opening.slug}
+                          initial={{ opacity: 0, y: 6 }}
+                          animate={{ opacity: 1, y: 0 }}
+                          transition={{
+                            duration: 0.22,
+                            delay: Math.min(idx * 0.025, 0.25),
+                            ease: IOS_EASE,
+                          }}
+                        >
+                          {unlocked ? (
+                            <Link
+                              href={`/openings/${opening.slug}`}
+                              className="group block bg-transparent hover:bg-[#191613] active:scale-[0.985] transition-all"
+                            >
+                              {rowContent}
+                            </Link>
+                          ) : (
+                            <button
+                              type="button"
+                              onClick={handleLockedClick}
+                              className="group block w-full text-left bg-transparent hover:bg-[#191613] opacity-65 hover:opacity-90 active:scale-[0.985] transition-all cursor-pointer"
+                            >
+                              {rowContent}
+                            </button>
+                          )}
+                        </motion.div>
+                      );
+                    })}
+                  </section>
+                </div>
               );
             })}
-          </section>
+          </div>
         )}
       </div>
 

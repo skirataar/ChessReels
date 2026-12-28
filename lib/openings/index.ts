@@ -7,6 +7,14 @@ import { opening as viennaGambit } from "./data/vienna-gambit";
 import { opening as scotchGame } from "./data/scotch-game";
 import { opening as englishOpening } from "./data/english-opening";
 import { opening as catalanOpening } from "./data/catalan-opening";
+import { opening as vsCaroKann } from "./data/vs-caro-kann";
+import { opening as vsSicilian } from "./data/vs-sicilian";
+import { opening as vsKingsIndian } from "./data/vs-kings-indian";
+import { opening as vsFrench } from "./data/vs-french";
+import { opening as vsSlav } from "./data/vs-slav";
+import { opening as vsNimzoIndian } from "./data/vs-nimzo-indian";
+import { opening as vsScandinavian } from "./data/vs-scandinavian";
+import { opening as vsPirc } from "./data/vs-pirc";
 import { opening as caroKannDefense } from "./data/caro-kann-defense";
 import { opening as sicilianDefense } from "./data/sicilian-defense";
 import { opening as kingsIndianDefense } from "./data/kings-indian-defense";
@@ -16,7 +24,7 @@ import { opening as nimzoIndianDefense } from "./data/nimzo-indian-defense";
 import { opening as scandinavianDefense } from "./data/scandinavian-defense";
 import { opening as pircDefense } from "./data/pirc-defense";
 
-export type { Opening, OpeningLine, OpeningMeta } from "./types";
+export type { Opening, OpeningCategory, OpeningLine, OpeningMeta } from "./types";
 
 export const WHITE_OPENINGS: Opening[] = [
   italianGame,
@@ -27,6 +35,14 @@ export const WHITE_OPENINGS: Opening[] = [
   scotchGame,
   englishOpening,
   catalanOpening,
+  vsCaroKann,
+  vsSicilian,
+  vsKingsIndian,
+  vsFrench,
+  vsSlav,
+  vsNimzoIndian,
+  vsScandinavian,
+  vsPirc,
 ];
 
 export const BLACK_OPENINGS: Opening[] = [
@@ -48,6 +64,7 @@ export function getAllOpeningsMeta(): OpeningMeta[] {
     name: op.name,
     eco: op.eco,
     side: op.side,
+    category: op.category ?? "repertoire",
     difficulty: op.difficulty,
     description: op.description,
     isFree: op.isFree,
