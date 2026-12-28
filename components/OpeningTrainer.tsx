@@ -199,7 +199,6 @@ export function OpeningTrainer({ opening }: { opening: Opening }) {
   // Board & history state
   const gameRef = useRef<Chess>(new Chess());
   const opponentTimerRef = useRef<number | null>(null);
-  const setupAnimTimerRef = useRef<number | null>(null);
   const wrongFlashTimerRef = useRef<number | null>(null);
   const shakeTimerRef = useRef<number | null>(null);
   const autoNextTimerRef = useRef<number | null>(null);
@@ -215,7 +214,6 @@ export function OpeningTrainer({ opening }: { opening: Opening }) {
   >([null]);
   const [moveIndex, setMoveIndex] = useState<number>(0);
   const [viewPly, setViewPly] = useState<number>(0);
-  const [pendingSetupToPly, setPendingSetupToPly] = useState<number | null>(null);
 
   const [runNonce, setRunNonce] = useState<number>(0);
   const [manualHint, setManualHint] = useState<boolean>(false);
@@ -251,7 +249,6 @@ export function OpeningTrainer({ opening }: { opening: Opening }) {
   const clearTimers = useCallback(() => {
     const timers = [
       opponentTimerRef,
-      setupAnimTimerRef,
       wrongFlashTimerRef,
       shakeTimerRef,
       autoNextTimerRef,
@@ -294,14 +291,14 @@ export function OpeningTrainer({ opening }: { opening: Opening }) {
   );
 
   /**
-   * Positions the board at `targetUserPly` — if `targetUserPly > 0`, loads `targetUserPly - 1`
-   * first and animates the opponent's preceding move after 350ms so the user sees it move.
+   * Positions the board at `targetUserPly - 1` when `targetUserPly > 0` so the unified
+   * opponent auto-move effect animates the opponent's preceding move cleanly after 350ms.
    */
   const jumpBoardToPlayerPly = useCallback(
     (lineMoves: string[], targetUserPly: number, onReadyNote?: string) => {
-      if (setupAnimTimerRef.current !== null) {
-        window.clearTimeout(setupAnimTimerRef.current);
-        setupAnimTimerRef.current = null;
+      if (opponentTimerRef.current !== null) {
+        window.clearTimeout(opponentTimerRef.current);
+        opponentTimerRef.current = null;
       }
 
       const prePly = targetUserPly > 0 ? targetUserPly - 1 : 0;
@@ -317,33 +314,6 @@ export function OpeningTrainer({ opening }: { opening: Opening }) {
       setIsWrongFlash(false);
       setWrongSquare(null);
       if (onReadyNote) setStatusMessage(onReadyNote);
-
-      if (targetUserPly > 0 && prePly < lineMoves.length) {
-        setPendingSetupToPly(targetUserPly);
-        setupAnimTimerRef.current = window.setTimeout(() => {
-          setupAnimTimerRef.current = null;
-          const activeGame = gameRef.current;
-          try {
-            const res = activeGame.move(lineMoves[prePly]);
-            if (!res) {
-              setPendingSetupToPly(null);
-              return;
-            }
-            const nextFen = activeGame.fen();
-            const sq = { from: res.from, to: res.to };
-            setFenHistory((prev) => [...prev, nextFen]);
-            setMoveSquaresHistory((prev) => [...prev, sq]);
-            setMoveIndex(targetUserPly);
-            setViewPly(targetUserPly);
-            setPendingSetupToPly(null);
-            soundManager.playSoundForMove(res, activeGame, true, false);
-          } catch {
-            setPendingSetupToPly(null);
-          }
-        }, 350);
-      } else {
-        setPendingSetupToPly(null);
-      }
     },
     []
   );
@@ -462,14 +432,10 @@ export function OpeningTrainer({ opening }: { opening: Opening }) {
     [drawRecallRunSet, loadRecallRunPosition]
   );
 
-  // Elapsed timer during active 5-Position Recall Run
+  // Unmount-only cleanup so state transitions never cancel scheduled opponent moves
   useEffect(() => {
-    if (!hasMounted || !isRandomRecall || isRecallSummaryOpen) return;
-    const interval = window.setInterval(() => {
-      setRecallElapsedSeconds((prev) => prev + 1);
-    }, 1000);
-    return () => window.clearInterval(interval);
-  }, [hasMounted, isRandomRecall, isRecallSummaryOpen]);
+    return () => clearTimers();
+  }, [clearTimers]);
 
   // Initialize board AFTER progressLoaded hydrates
   useEffect(() => {
@@ -486,7 +452,7 @@ export function OpeningTrainer({ opening }: { opening: Opening }) {
       if (isOpeningMastered) {
         recallQueueRef.current = createShuffledQueue(opening.lines.length);
         startFreshRecallRun();
-        return () => clearTimers();
+        return;
       }
 
       // Resume partially mastered opening at the first unmastered line
@@ -509,7 +475,6 @@ export function OpeningTrainer({ opening }: { opening: Opening }) {
     lastInitKeyRef.current = key;
     const savedStage = getLineStage(progressMap, opening.slug, activeLine.id);
     startLineRun(activeLine.moves, savedStage);
-    return () => clearTimers();
   }, [
     hasMounted,
     progressLoaded,
@@ -521,7 +486,6 @@ export function OpeningTrainer({ opening }: { opening: Opening }) {
     activeLine.moves,
     startFreshRecallRun,
     startLineRun,
-    clearTimers,
   ]);
 
   // Close line menu on outside click
@@ -565,8 +529,7 @@ export function OpeningTrainer({ opening }: { opening: Opening }) {
     return list;
   }, [activeLine.moves.length, opening.side]);
 
-  const activeUserPly =
-    pendingSetupToPly !== null ? pendingSetupToPly : moveIndex;
+  const activeUserPly = moveIndex;
   const activeStepIdx = userPlies.indexOf(activeUserPly);
   const currentStepNumber =
     activeStepIdx >= 0
@@ -714,64 +677,13 @@ export function OpeningTrainer({ opening }: { opening: Opening }) {
     ]
   );
 
-  // Opponent auto-play after 350ms during normal run whenever it's opponent's turn
-  useEffect(() => {
-    if (!hasMounted || !isUnlocked) return;
-    if (pendingSetupToPly !== null) return;
-    if (drillPhase !== "normal") return;
-    if (completionState !== "none") return;
-    if (moveIndex >= activeLine.moves.length) return;
-
-    const currentTurn = gameRef.current.turn();
-    if (currentTurn === opening.side) return;
-
-    const expectedSan = activeLine.moves[moveIndex];
-    opponentTimerRef.current = window.setTimeout(() => {
-      opponentTimerRef.current = null;
-      const game = gameRef.current;
-      if (game.turn() === opening.side) return;
-
-      try {
-        const res = game.move(expectedSan);
-        if (!res) return;
-        const nextFen = game.fen();
-        const sq = { from: res.from, to: res.to };
-        const nextIndex = moveIndex + 1;
-
-        setFenHistory((prev) => [...prev.slice(0, moveIndex + 1), nextFen]);
-        setMoveSquaresHistory((prev) => [...prev.slice(0, moveIndex + 1), sq]);
-        setSelectedSquare(null);
-        setLegalTargets([]);
-        setManualHint(false);
-        setMoveIndex(nextIndex);
-        setViewPly(nextIndex);
-        soundManager.playSoundForMove(res, game, true, false);
-
-        if (nextIndex >= activeLine.moves.length) {
-          handleNormalLineFinished(missedPlies);
-        }
-      } catch {}
-    }, 350);
-
-    return () => {
-      if (opponentTimerRef.current !== null) {
-        window.clearTimeout(opponentTimerRef.current);
-        opponentTimerRef.current = null;
-      }
-    };
-  }, [
-    hasMounted,
-    isUnlocked,
-    pendingSetupToPly,
-    drillPhase,
-    moveIndex,
-    runNonce,
-    activeLine,
-    opening.side,
-    completionState,
-    missedPlies,
-    handleNormalLineFinished,
-  ]);
+  // Keep unstable callback/array refs synced so the opponent auto-move effect depends only on stable primitives
+  const handleNormalLineFinishedRef = useRef(handleNormalLineFinished);
+  handleNormalLineFinishedRef.current = handleNormalLineFinished;
+  const missedPliesRef = useRef(missedPlies);
+  missedPliesRef.current = missedPlies;
+  const activeMovesRef = useRef(activeLine.moves);
+  activeMovesRef.current = activeLine.moves;
 
   const activeFen = fenHistory[viewPly] ?? fenHistory[fenHistory.length - 1];
   const lastMoveSquares =
@@ -788,12 +700,104 @@ export function OpeningTrainer({ opening }: { opening: Opening }) {
     }
   }, [activeFen]);
 
+  const isOpponentMoving =
+    completionState === "none" &&
+    !isReviewingHistory &&
+    moveIndex < activeLine.moves.length &&
+    boardView.turn() !== opening.side;
+
   const isPlayerTurn =
     completionState === "none" &&
-    pendingSetupToPly === null &&
     !isReviewingHistory &&
     moveIndex < activeLine.moves.length &&
     boardView.turn() === opening.side;
+
+  // Pause Recall Run elapsed timer while opponent is moving or run summary is open
+  useEffect(() => {
+    if (!hasMounted || !isRandomRecall || isRecallSummaryOpen || !isPlayerTurn) return;
+    const interval = window.setInterval(() => {
+      setRecallElapsedSeconds((prev) => prev + 1);
+    }, 1000);
+    return () => window.clearInterval(interval);
+  }, [hasMounted, isRandomRecall, isRecallSummaryOpen, isPlayerTurn]);
+
+  // Unified opponent auto-play (handles ply 0 Black opening, mid-line jumps, and normal replies)
+  // Depends ONLY on primitive, stable values so elapsed timers or callback churn never cancel it.
+  useEffect(() => {
+    if (!hasMounted || !isUnlocked) return;
+    if (isReviewingHistory) return;
+    if (completionState !== "none") return;
+
+    const moves = activeMovesRef.current;
+    if (moveIndex >= moves.length) return;
+
+    const expectedTurn = moveIndex % 2 === 0 ? "w" : "b";
+    if (expectedTurn === opening.side) return;
+
+    const expectedSan = moves[moveIndex];
+    const targetLineMoves = moves;
+    const currentMoveIndex = moveIndex;
+
+    opponentTimerRef.current = window.setTimeout(() => {
+      opponentTimerRef.current = null;
+      const nextIndex = currentMoveIndex + 1;
+
+      try {
+        const game = gameRef.current;
+        if (game.turn() === opening.side) {
+          throw new Error("Turn out of sync with moveIndex");
+        }
+        const res = game.move(expectedSan);
+        if (!res) {
+          throw new Error("Move returned null");
+        }
+        const nextFen = game.fen();
+        const sq = { from: res.from, to: res.to };
+        setFenHistory((prev) => [...prev.slice(0, currentMoveIndex + 1), nextFen]);
+        setMoveSquaresHistory((prev) => [...prev.slice(0, currentMoveIndex + 1), sq]);
+        setSelectedSquare(null);
+        setLegalTargets([]);
+        setManualHint(false);
+        setMoveIndex(nextIndex);
+        setViewPly(nextIndex);
+        soundManager.playSoundForMove(res, game, true, false);
+      } catch {
+        // Deterministic rebuild fallback so opponent auto-move can never hang
+        const rebuilt = buildLineHistoryUpTo(targetLineMoves, nextIndex);
+        gameRef.current = rebuilt.game;
+        setFenHistory(rebuilt.fens);
+        setMoveSquaresHistory(rebuilt.squares);
+        setSelectedSquare(null);
+        setLegalTargets([]);
+        setManualHint(false);
+        setMoveIndex(rebuilt.fens.length - 1);
+        setViewPly(rebuilt.fens.length - 1);
+      }
+
+      if (nextIndex >= targetLineMoves.length && drillPhase === "normal") {
+        handleNormalLineFinishedRef.current(missedPliesRef.current);
+      }
+    }, 350);
+
+    return () => {
+      if (opponentTimerRef.current !== null) {
+        window.clearTimeout(opponentTimerRef.current);
+        opponentTimerRef.current = null;
+      }
+    };
+  }, [
+    hasMounted,
+    isUnlocked,
+    drillPhase,
+    completionState,
+    moveIndex,
+    runNonce,
+    activeLine.id,
+    opening.side,
+    activeFen,
+    isReviewingHistory,
+    recallRunIndex,
+  ]);
 
   // Hint arrow & square highlight: upfront in Stage 0 (Learn), on-demand / on-mistake otherwise
   const shouldShowHint =
@@ -834,8 +838,8 @@ export function OpeningTrainer({ opening }: { opening: Opening }) {
   ]);
 
   // History navigation controls
-  const canStepBack = viewPly > 0 && pendingSetupToPly === null;
-  const canStepForward = viewPly < moveIndex && pendingSetupToPly === null;
+  const canStepBack = viewPly > 0 && !isOpponentMoving;
+  const canStepForward = viewPly < moveIndex && !isOpponentMoving;
 
   const handleStepBack = useCallback(() => {
     if (!canStepBack) return;
@@ -1226,7 +1230,7 @@ export function OpeningTrainer({ opening }: { opening: Opening }) {
     ? activeRunStage >= 1
       ? stepLabel
       : "Your turn"
-    : completionState === "none"
+    : isOpponentMoving
     ? "Opponent moving..."
     : "Line complete";
 
@@ -1726,8 +1730,7 @@ export function OpeningTrainer({ opening }: { opening: Opening }) {
               const stepNum = idx + 1;
               const status = stepStatuses[ply] || "upcoming";
               const isCurrent =
-                completionState === "none" &&
-                (pendingSetupToPly !== null ? pendingSetupToPly === ply : moveIndex === ply);
+                completionState === "none" && moveIndex === ply;
 
               let circleClasses =
                 "border border-white/25 bg-transparent text-zinc-500";
