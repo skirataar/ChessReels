@@ -38,6 +38,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import { Chessboard, defaultArrowOptions } from "react-chessboard";
 import { HapticButton } from "@/components/HapticButton";
 import { getBoardHintPalette, useBoardTheme } from "@/lib/boardThemes";
+import { BoardHintArrow } from "@/components/BoardHintArrow";
 import { isGuestUserId } from "@/lib/guestAccount";
 import { formatTitle } from "@/lib/formatTitle";
 import {
@@ -2854,95 +2855,15 @@ export function PuzzleCard({
             </div>
           )}
 
-          {hintArrow && (() => {
-            const squareCenter = (square: string) => {
-              const file = square.charCodeAt(0) - 97;
-              const rank = Number(square[1]);
-              return boardOrientation === "white"
-                ? { x: file * 12.5 + 6.25, y: (8 - rank) * 12.5 + 6.25 }
-                : { x: (7 - file) * 12.5 + 6.25, y: (rank - 1) * 12.5 + 6.25 };
-            };
-
-            const from = squareCenter(hintArrow.from);
-            const to = squareCenter(hintArrow.to);
-            const dx = to.x - from.x;
-            const dy = to.y - from.y;
-            const distance = Math.hypot(dx, dy);
-            if (distance < 0.01) return null;
-
-            const ux = dx / distance;
-            const uy = dy / distance;
-            // Trim both ends so the shaft starts inside the origin square and
-            // meets the arrowhead base without poking through the tip.
-            const start = {
-              x: from.x + ux * 2.5,
-              y: from.y + uy * 2.5,
-            };
-            const shaftEnd = {
-              x: to.x - ux * 4.2,
-              y: to.y - uy * 4.2,
-            };
-
-            // Equilateral arrowhead: tip at the destination square center.
-            const angle = Math.atan2(dy, dx);
-            const headLength = 5.5;
-            const headHalfWidth = 6.5 / 2;
-            const baseX = to.x - Math.cos(angle) * headLength;
-            const baseY = to.y - Math.sin(angle) * headLength;
-            const perpX = -Math.sin(angle);
-            const perpY = Math.cos(angle);
-            const arrowheadPoints = [
-              `${to.x},${to.y}`,
-              `${baseX + perpX * headHalfWidth},${baseY + perpY * headHalfWidth}`,
-              `${baseX - perpX * headHalfWidth},${baseY - perpY * headHalfWidth}`,
-            ].join(" ");
-
-            return (
-              <svg
-                aria-hidden="true"
-                data-testid="hint-arrow"
-                data-from={hintArrow.from}
-                data-to={hintArrow.to}
-                className="pointer-events-none absolute inset-0 z-30 w-full h-full drop-shadow-[0_2px_4px_rgba(0,0,0,0.65)]"
-                viewBox="0 0 100 100"
-                preserveAspectRatio="none"
-              >
-                <g opacity="0.72">
-                  <line
-                    x1={start.x}
-                    y1={start.y}
-                    x2={shaftEnd.x}
-                    y2={shaftEnd.y}
-                    stroke="#0a0908"
-                    strokeWidth="3.6"
-                    strokeLinecap="round"
-                  />
-                  <polygon
-                    points={arrowheadPoints}
-                    fill="#0a0908"
-                    stroke="#0a0908"
-                    strokeWidth="0.9"
-                    strokeLinejoin="round"
-                  />
-                </g>
-                <g opacity="0.92">
-                  <line
-                    x1={start.x}
-                    y1={start.y}
-                    x2={shaftEnd.x}
-                    y2={shaftEnd.y}
-                    stroke={hintPalette.arrowColor}
-                    strokeWidth="2.6"
-                    strokeLinecap="round"
-                  />
-                  <polygon
-                    points={arrowheadPoints}
-                    fill={hintPalette.arrowColor}
-                  />
-                </g>
-              </svg>
-            );
-          })()}
+          {hintArrow && (
+            <BoardHintArrow
+              from={hintArrow.from}
+              to={hintArrow.to}
+              boardOrientation={boardOrientation}
+              color={hintPalette.arrowColor}
+              zIndexClass="z-30"
+            />
+          )}
 
           {/* Solved Celebration Hero Overlay */}
           <AnimatePresence>

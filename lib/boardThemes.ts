@@ -25,48 +25,48 @@ export const BOARD_THEMES: BoardTheme[] = [
 ];
 
 const THEME_HINT_PALETTES: Record<string, BoardHintPalette> = {
-  // Cool slate / blue-grey boards -> vibrant warm amber/gold
+  // Cool slate / blue-grey boards -> muted warm gold
   "icy-sea": {
-    arrowColor: "#fbbf24",
-    highlightBg: "rgba(251, 191, 36, 0.36)",
-    highlightRing: "rgba(245, 158, 11, 0.95)",
+    arrowColor: "#d4a97d",
+    highlightBg: "rgba(212, 169, 125, 0.28)",
+    highlightRing: "rgba(212, 169, 125, 0.85)",
   },
   midnight: {
-    arrowColor: "#fbbf24",
-    highlightBg: "rgba(251, 191, 36, 0.36)",
-    highlightRing: "rgba(245, 158, 11, 0.95)",
+    arrowColor: "#d4a97d",
+    highlightBg: "rgba(212, 169, 125, 0.28)",
+    highlightRing: "rgba(212, 169, 125, 0.85)",
   },
-  // Warm wood / brown / coral boards -> crisp cyan
+  // Warm wood / brown / coral boards -> muted seafoam
   walnut: {
-    arrowColor: "#22d3ee",
-    highlightBg: "rgba(34, 211, 238, 0.30)",
-    highlightRing: "rgba(34, 211, 238, 0.95)",
+    arrowColor: "#5eead4",
+    highlightBg: "rgba(94, 234, 212, 0.22)",
+    highlightRing: "rgba(94, 234, 212, 0.80)",
   },
   coral: {
-    arrowColor: "#22d3ee",
-    highlightBg: "rgba(34, 211, 238, 0.30)",
-    highlightRing: "rgba(34, 211, 238, 0.95)",
+    arrowColor: "#5eead4",
+    highlightBg: "rgba(94, 234, 212, 0.22)",
+    highlightRing: "rgba(94, 234, 212, 0.80)",
   },
-  // Green classic board -> bright warm coral/amber
+  // Green classic board -> soft coral
   tournament: {
-    arrowColor: "#fb923c",
-    highlightBg: "rgba(249, 115, 22, 0.34)",
-    highlightRing: "rgba(249, 115, 22, 0.95)",
+    arrowColor: "#fb7185",
+    highlightBg: "rgba(251, 113, 133, 0.24)",
+    highlightRing: "rgba(251, 113, 133, 0.82)",
   },
-  // Dark obsidian monochrome -> luminous brushed gold
+  // Dark obsidian monochrome -> soft warm brushed gold
   obsidian: {
-    arrowColor: "#e5b887",
-    highlightBg: "rgba(229, 184, 135, 0.38)",
-    highlightRing: "rgba(229, 184, 135, 0.95)",
+    arrowColor: "#d4a97d",
+    highlightBg: "rgba(212, 169, 125, 0.30)",
+    highlightRing: "rgba(212, 169, 125, 0.85)",
   },
 };
 
 export function getBoardHintPalette(themeId: string): BoardHintPalette {
   return (
     THEME_HINT_PALETTES[themeId] ?? {
-      arrowColor: "#fbbf24",
-      highlightBg: "rgba(251, 191, 36, 0.36)",
-      highlightRing: "rgba(245, 158, 11, 0.95)",
+      arrowColor: "#d4a97d",
+      highlightBg: "rgba(212, 169, 125, 0.28)",
+      highlightRing: "rgba(212, 169, 125, 0.85)",
     }
   );
 }

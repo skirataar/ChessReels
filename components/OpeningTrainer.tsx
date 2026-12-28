@@ -131,8 +131,11 @@ function StageDots({ stage }: { stage: OpeningStage }) {
   );
 }
 
+const IOS_SPRING = { type: "spring" as const, stiffness: 380, damping: 32 };
+const IOS_EASE = [0.22, 1, 0.36, 1] as const;
+
 type LineCompletionState = "none" | "advanced" | "mastered" | "drill-done";
-type StepStatus = "upcoming" | "correct" | "missed";
+type StepStatus = "upcoming" | "skipped" | "correct" | "missed";
 type DrillPhase = "normal" | "reviewing-mistakes";
 
 export function OpeningTrainer({ opening }: { opening: Opening }) {
@@ -320,11 +323,19 @@ export function OpeningTrainer({ opening }: { opening: Opening }) {
           ? 1
           : 0;
 
+      const initialStatuses: Record<number, StepStatus> = {};
+      if (firstUserPly > 1) {
+        const turnVal = opening.side === "w" ? 0 : 1;
+        for (let p = turnVal; p < firstUserPly; p += 2) {
+          initialStatuses[p] = "skipped";
+        }
+      }
+
       setActiveRunStage(runStage);
       setStartPly(firstUserPly);
       setIsPatternDrillStart(useMidLine);
       setDrillPhase("normal");
-      setStepStatuses({});
+      setStepStatuses(initialStatuses);
       setMissedPlies([]);
       setReviewQueue([]);
       setRunNonce((n) => n + 1);
@@ -452,17 +463,24 @@ export function OpeningTrainer({ opening }: { opening: Opening }) {
     ? getLineStage(progressMap, opening.slug, activeLine.id)
     : 0;
 
-  // User plies for step circles (one circle per user move in the run)
+  // User plies across the ENTIRE line (1 circle per user move from start to finish)
   const userPlies = useMemo(() => {
     const targetTurn = opening.side === "w" ? 0 : 1;
     const list: number[] = [];
-    for (let p = startPly; p < activeLine.moves.length; p++) {
-      if (p % 2 === targetTurn) {
-        list.push(p);
-      }
+    for (let p = targetTurn; p < activeLine.moves.length; p += 2) {
+      list.push(p);
     }
     return list;
-  }, [activeLine.moves.length, opening.side, startPly]);
+  }, [activeLine.moves.length, opening.side]);
+
+  const activeUserPly =
+    pendingSetupToPly !== null ? pendingSetupToPly : moveIndex;
+  const activeStepIdx = userPlies.indexOf(activeUserPly);
+  const currentStepNumber =
+    activeStepIdx >= 0
+      ? activeStepIdx + 1
+      : Math.min(userPlies.length, Math.max(1, userPlies.filter((p) => p <= activeUserPly).length));
+  const totalUserSteps = userPlies.length;
 
   // Handle completing a normal line run
   const handleNormalLineFinished = useCallback(
@@ -495,7 +513,9 @@ export function OpeningTrainer({ opening }: { opening: Opening }) {
           jumpBoardToPlayerPly(
             activeLine.moves,
             firstMissed,
-            stepIdx > 0 ? `Reviewing Step ${stepIdx}` : "Reviewing missed steps"
+            stepIdx > 0 && totalUserSteps > 0
+              ? `Reviewing Step ${stepIdx} of ${totalUserSteps}`
+              : "Reviewing missed steps"
           );
         }, 420);
         return;
@@ -552,6 +572,7 @@ export function OpeningTrainer({ opening }: { opening: Opening }) {
       launchNextRandomRecall,
       selectedLineIndex,
       userPlies,
+      totalUserSteps,
       jumpBoardToPlayerPly,
     ]
   );
@@ -810,8 +831,8 @@ export function OpeningTrainer({ opening }: { opening: Opening }) {
             jumpBoardToPlayerPly(
               activeLine.moves,
               nextMissed,
-              nextStepNum > 0
-                ? `Reviewing Step ${nextStepNum}`
+              nextStepNum > 0 && totalUserSteps > 0
+                ? `Reviewing Step ${nextStepNum} of ${totalUserSteps}`
                 : "Reviewing missed steps"
             );
           }, 420);
@@ -862,6 +883,7 @@ export function OpeningTrainer({ opening }: { opening: Opening }) {
       activeRunStage,
       reviewQueue,
       userPlies,
+      totalUserSteps,
       jumpBoardToPlayerPly,
       startLineRun,
       startPly,
@@ -1045,6 +1067,9 @@ export function OpeningTrainer({ opening }: { opening: Opening }) {
     return note || `Play ${expected}`;
   })();
 
+  const stepLabel =
+    totalUserSteps > 0 ? `Step ${currentStepNumber} of ${totalUserSteps}` : "Your turn";
+
   const actionStatusText = isReviewingHistory
     ? `Reviewing move ${Math.ceil(viewPly / 2)} of ${Math.ceil(activeLine.moves.length / 2)}`
     : completionState === "none" && statusMessage
@@ -1054,16 +1079,17 @@ export function OpeningTrainer({ opening }: { opening: Opening }) {
     : lastNote
     ? `${lastNote.san}: ${lastNote.note}`
     : isPatternDrillStart && isPlayerTurn
-    ? "Pattern Drill — continue from here"
+    ? stepLabel
     : drillPhase === "reviewing-mistakes"
-    ? "Reviewing missed steps"
+    ? `Reviewing ${stepLabel}`
     : isPlayerTurn
-    ? "Your turn"
+    ? activeRunStage >= 1
+      ? stepLabel
+      : "Your turn"
     : completionState === "none"
     ? "Opponent moving..."
     : "Line complete";
 
-  const remainingPlies = Math.max(0, activeLine.moves.length - moveIndex);
   const donePlies = Math.max(0, moveIndex - startPly);
   const totalRunPlies = Math.max(1, activeLine.moves.length - startPly);
   const runPct = Math.round((donePlies / totalRunPlies) * 100);
@@ -1099,7 +1125,7 @@ export function OpeningTrainer({ opening }: { opening: Opening }) {
               type="button"
               onClick={() => setIsLineMenuOpen((prev) => !prev)}
               aria-expanded={isLineMenuOpen}
-              className="inline-flex items-center gap-1.5 h-8 px-3 rounded-full bg-white/[0.06] hover:bg-white/[0.1] border border-white/[0.12] text-xs font-medium text-zinc-200 transition-colors cursor-pointer whitespace-nowrap shrink-0"
+              className="inline-flex items-center gap-1.5 h-8 px-3 rounded-full bg-[#12100e]/80 backdrop-blur-xl hover:bg-white/[0.1] border border-white/[0.12] text-xs font-medium text-zinc-200 active:scale-[0.97] transition-all cursor-pointer whitespace-nowrap shrink-0"
             >
               {isRandomRecall ? (
                 <>
@@ -1107,7 +1133,7 @@ export function OpeningTrainer({ opening }: { opening: Opening }) {
                   <span className="text-[#c29b78]">Random Recall</span>
                 </>
               ) : (
-                <span className="font-mono text-[#e6c9a8]">
+                <span className="font-mono tabular-nums text-[#e6c9a8]">
                   Line {selectedLineIndex + 1} / {opening.lines.length}
                 </span>
               )}
@@ -1123,11 +1149,12 @@ export function OpeningTrainer({ opening }: { opening: Opening }) {
           <AnimatePresence>
             {isLineMenuOpen && (
               <motion.div
-                initial={{ opacity: 0, y: 6, scale: 0.99 }}
+                initial={{ opacity: 0, y: -4, scale: 0.96 }}
                 animate={{ opacity: 1, y: 0, scale: 1 }}
-                exit={{ opacity: 0, y: 4, scale: 0.99 }}
-                transition={{ duration: 0.14 }}
-                className="absolute left-0 right-0 w-full mt-2 rounded-xl bg-[#141210]/95 backdrop-blur-xl border border-white/15 shadow-2xl py-1.5 z-[60] max-h-[60vh] overflow-y-auto"
+                exit={{ opacity: 0, y: -4, scale: 0.96 }}
+                transition={IOS_SPRING}
+                style={{ transformOrigin: "top right" }}
+                className="absolute left-0 right-0 w-full mt-2 rounded-xl bg-[#12100e]/92 backdrop-blur-xl border border-white/15 shadow-2xl py-1.5 z-[60] max-h-[60vh] overflow-y-auto"
               >
                 <button
                   type="button"
@@ -1208,7 +1235,7 @@ export function OpeningTrainer({ opening }: { opening: Opening }) {
                 </div>
               </div>
 
-              <div className="flex flex-col items-end gap-0.5 shrink-0 font-mono text-[11px]">
+              <div className="flex flex-col items-end gap-0.5 shrink-0 font-mono tabular-nums text-[11px]">
                 <span className="text-zinc-300">
                   Position {recallPositionNum} / {opening.lines.length}
                 </span>
@@ -1257,12 +1284,14 @@ export function OpeningTrainer({ opening }: { opening: Opening }) {
           />
         </div>
 
-        {/* Pattern Drill Checkpoint Pill */}
-        {isPatternDrillStart && completionState === "none" && drillPhase === "normal" && (
+        {/* Pattern Drill Checkpoint Pill (Exact Step Counter, zero countdown clutter) */}
+        {isPatternDrillStart && completionState === "none" && drillPhase === "normal" && totalUserSteps > 0 && (
           <div className="mb-2.5 inline-flex items-center gap-2 px-2.5 py-1 rounded-full bg-[#c29b78]/10 border border-[#c29b78]/25 text-[11px] font-medium text-[#e6c9a8]">
             <span>Pattern Drill</span>
             <span aria-hidden="true" className="w-1 h-1 rounded-full bg-[#c29b78]" />
-            <span>Continue from here ({remainingPlies} plies left)</span>
+            <span className="font-mono tabular-nums">
+              Step {currentStepNumber} / {totalUserSteps}
+            </span>
           </div>
         )}
 
@@ -1327,7 +1356,7 @@ export function OpeningTrainer({ opening }: { opening: Opening }) {
         </div>
 
         {/* Action Bar (Status/Coaching on Left + Hint / Back / Forward / Reset on Right) */}
-        <div className="mt-3 flex items-center justify-between gap-2 px-1 py-1.5 rounded-xl bg-[#11100e]/75 border border-white/[0.08]">
+        <div className="mt-3 flex items-center justify-between gap-2 px-1 py-1.5 rounded-xl bg-[#12100e]/80 backdrop-blur-xl border border-white/[0.06]">
           <div className="flex items-center gap-2 min-w-0 pl-2">
             {drillPhase === "reviewing-mistakes" ? (
               <AlertCircle className="w-3.5 h-3.5 text-[#c29b78] shrink-0" />
@@ -1337,7 +1366,7 @@ export function OpeningTrainer({ opening }: { opening: Opening }) {
               <Lightbulb className="w-3.5 h-3.5 text-[#c29b78] shrink-0" />
             ) : null}
             <p
-              className={`text-xs sm:text-sm leading-snug truncate ${
+              className={`text-xs sm:text-sm leading-snug truncate tabular-nums ${
                 isReviewingHistory
                   ? "text-zinc-400"
                   : isWrongFlash
@@ -1358,7 +1387,7 @@ export function OpeningTrainer({ opening }: { opening: Opening }) {
               disabled={!isPlayerTurn || completionState !== "none"}
               aria-label="Hint"
               title="Show hint"
-              className={`w-10 h-10 rounded-lg inline-flex items-center justify-center transition-colors cursor-pointer disabled:opacity-30 disabled:cursor-default ${
+              className={`w-10 h-10 rounded-lg inline-flex items-center justify-center active:scale-[0.97] transition-all cursor-pointer disabled:opacity-30 disabled:cursor-default ${
                 shouldShowHint
                   ? "text-[#c29b78] bg-[#c29b78]/12"
                   : "text-zinc-400 hover:text-[#c29b78] hover:bg-white/10"
@@ -1373,7 +1402,7 @@ export function OpeningTrainer({ opening }: { opening: Opening }) {
               disabled={!canStepBack}
               aria-label="Step back"
               title="Step back"
-              className="w-10 h-10 rounded-lg inline-flex items-center justify-center text-zinc-400 hover:text-[#f5f5f5] hover:bg-white/10 disabled:opacity-30 disabled:cursor-default transition-colors cursor-pointer"
+              className="w-10 h-10 rounded-lg inline-flex items-center justify-center text-zinc-400 hover:text-[#f5f5f5] hover:bg-white/10 active:scale-[0.97] disabled:opacity-30 disabled:cursor-default transition-all cursor-pointer"
             >
               <ChevronLeft className="w-4 h-4" />
             </button>
@@ -1384,7 +1413,7 @@ export function OpeningTrainer({ opening }: { opening: Opening }) {
               disabled={!canStepForward}
               aria-label="Step forward"
               title="Step forward"
-              className="w-10 h-10 rounded-lg inline-flex items-center justify-center text-zinc-400 hover:text-[#f5f5f5] hover:bg-white/10 disabled:opacity-30 disabled:cursor-default transition-colors cursor-pointer"
+              className="w-10 h-10 rounded-lg inline-flex items-center justify-center text-zinc-400 hover:text-[#f5f5f5] hover:bg-white/10 active:scale-[0.97] disabled:opacity-30 disabled:cursor-default transition-all cursor-pointer"
             >
               <ChevronRight className="w-4 h-4" />
             </button>
@@ -1394,14 +1423,14 @@ export function OpeningTrainer({ opening }: { opening: Opening }) {
               onClick={() => startLineRun(activeLine.moves, activeRunStage)}
               aria-label="Reset line"
               title="Reset line"
-              className="w-10 h-10 rounded-lg inline-flex items-center justify-center text-zinc-400 hover:text-[#f5f5f5] hover:bg-white/10 transition-colors cursor-pointer"
+              className="w-10 h-10 rounded-lg inline-flex items-center justify-center text-zinc-400 hover:text-[#f5f5f5] hover:bg-white/10 active:scale-[0.97] transition-all cursor-pointer"
             >
               <RotateCcw className="w-4 h-4" />
             </button>
           </div>
         </div>
 
-        {/* Step Progress Circles (Below Action Bar, 1 circle per user move) */}
+        {/* Step Progress Circles (Below Action Bar, 1 circle per user move in full line) */}
         {userPlies.length > 0 && (
           <div
             aria-label="Move step progress"
@@ -1416,7 +1445,10 @@ export function OpeningTrainer({ opening }: { opening: Opening }) {
 
               let circleClasses =
                 "border border-white/25 bg-transparent text-zinc-500";
-              if (status === "correct") {
+              if (status === "skipped") {
+                circleClasses =
+                  "border border-white/15 bg-white/[0.08] text-zinc-400";
+              } else if (status === "correct") {
                 circleClasses =
                   "bg-emerald-500/20 border border-emerald-400 text-emerald-300";
               } else if (status === "missed") {
@@ -1427,18 +1459,21 @@ export function OpeningTrainer({ opening }: { opening: Opening }) {
               if (isCurrent) {
                 circleClasses =
                   status === "missed"
-                    ? "bg-rose-500/20 border-2 border-[#c29b78] text-[#e6c9a8] scale-110"
-                    : "border-2 border-[#c29b78] bg-[#c29b78]/10 text-[#e6c9a8] scale-110";
+                    ? "bg-rose-500/20 border-2 border-[#c29b78] text-[#e6c9a8]"
+                    : "border-2 border-[#c29b78] bg-[#c29b78]/12 text-[#e6c9a8]";
               }
 
               return (
-                <div
-                  key={ply}
+                <motion.div
+                  key={`${ply}-${status}`}
+                  initial={status === "correct" || status === "missed" ? { scale: 0.84 } : false}
+                  animate={{ scale: isCurrent ? 1.1 : 1 }}
+                  transition={IOS_SPRING}
                   title={`Step ${stepNum}`}
-                  className={`w-7 h-7 rounded-full flex items-center justify-center font-mono text-[11px] font-medium transition-all ${circleClasses}`}
+                  className={`w-7 h-7 rounded-full flex items-center justify-center font-mono tabular-nums text-[11px] font-medium transition-colors ${circleClasses}`}
                 >
                   {stepNum}
-                </div>
+                </motion.div>
               );
             })}
           </div>
@@ -1452,7 +1487,8 @@ export function OpeningTrainer({ opening }: { opening: Opening }) {
               initial={{ opacity: 0, y: 6 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -4 }}
-              className="mt-4 flex items-center justify-between gap-3 px-4 py-3 rounded-xl bg-[#11100e]/90 border border-[#c29b78]/30"
+              transition={{ duration: 0.22, ease: IOS_EASE }}
+              className="mt-4 flex items-center justify-between gap-3 px-4 py-3 rounded-xl bg-[#12100e]/85 backdrop-blur-xl border border-[#c29b78]/30"
             >
               <div className="flex items-center gap-2 min-w-0">
                 <CheckCircle2 className="w-4 h-4 text-[#c29b78] shrink-0" />
