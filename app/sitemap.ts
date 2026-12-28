@@ -64,12 +64,20 @@ export default function sitemap(): MetadataRoute.Sitemap {
     },
   ];
 
-  const openingRoutes: MetadataRoute.Sitemap = OPENINGS.map((opening) => ({
-    url: `${CANONICAL_BASE_URL}/openings/${opening.slug}`,
-    lastModified: now,
-    changeFrequency: "weekly",
-    priority: 0.8,
-  }));
+  const openingRoutes: MetadataRoute.Sitemap = OPENINGS.flatMap((opening) => [
+    {
+      url: `${CANONICAL_BASE_URL}/openings/${opening.slug}`,
+      lastModified: now,
+      changeFrequency: "weekly" as const,
+      priority: 0.8,
+    },
+    {
+      url: `${CANONICAL_BASE_URL}/openings/${opening.slug}/guide`,
+      lastModified: now,
+      changeFrequency: "weekly" as const,
+      priority: 0.8,
+    },
+  ]);
 
   const guideRoutes: MetadataRoute.Sitemap = CHESS_GUIDES.map((guide) => ({
     url: `${CANONICAL_BASE_URL}/guides/${guide.slug}`,
