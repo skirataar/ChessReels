@@ -114,6 +114,33 @@ export function getOpeningStageSummary(
   return { masteredCount, completedStages, totalStages, percent };
 }
 
+export function isOpeningFullyMastered(
+  map: OpeningProgressMap,
+  openingSlug: string,
+  lineIds: string[]
+): boolean {
+  return lineIds.length > 0 && lineIds.every((id) => getLineStage(map, openingSlug, id) >= 3);
+}
+
+export function getTotalMasteredOpeningsCount(
+  map: OpeningProgressMap,
+  openings: Array<{ slug: string; lines: Array<{ id: string }> }>
+): number {
+  let total = 0;
+  for (const opening of openings) {
+    if (
+      isOpeningFullyMastered(
+        map,
+        opening.slug,
+        opening.lines.map((l) => l.id)
+      )
+    ) {
+      total++;
+    }
+  }
+  return total;
+}
+
 export function getRegisteredUserId(): string | null {
   if (typeof window === "undefined") return null;
   try {

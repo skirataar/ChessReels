@@ -14,7 +14,9 @@ import {
   ChevronDown,
   ChevronLeft,
   ChevronRight,
+  Clock,
   Crown,
+  Flame,
   Lightbulb,
   Lock,
   RotateCcw,
@@ -24,6 +26,7 @@ import { isOpeningUnlocked, type Opening } from "@/lib/openings";
 import {
   advanceLineStage,
   getLineStage,
+  isOpeningFullyMastered,
   loadAndSyncOpeningProgress,
   readLocalOpeningProgress,
   type OpeningProgressMap,
@@ -131,10 +134,23 @@ function StageDots({ stage }: { stage: OpeningStage }) {
   );
 }
 
+function formatElapsedTimer(seconds: number): string {
+  const mins = Math.floor(seconds / 60);
+  const secs = seconds % 60;
+  return `${mins}:${secs.toString().padStart(2, "0")}`;
+}
+
 const IOS_SPRING = { type: "spring" as const, stiffness: 380, damping: 32 };
 const IOS_EASE = [0.22, 1, 0.36, 1] as const;
+const RECALL_RUN_SIZE = 5;
 
-type LineCompletionState = "none" | "advanced" | "mastered" | "drill-done";
+type LineCompletionState =
+  | "none"
+  | "advanced"
+  | "mastered"
+  | "drill-done"
+  | "recall-missed";
+type RecallSegmentStatus = "pending" | "clean" | "missed";
 type StepStatus = "upcoming" | "skipped" | "correct" | "missed";
 type DrillPhase = "normal" | "reviewing-mistakes";
 
@@ -155,8 +171,17 @@ export function OpeningTrainer({ opening }: { opening: Opening }) {
   const [progressLoaded, setProgressLoaded] = useState(false);
   const [selectedLineIndex, setSelectedLineIndex] = useState(0);
   const [isRandomRecall, setIsRandomRecall] = useState(false);
-  const [recallPositionNum, setRecallPositionNum] = useState(1);
+  const [recallRunLines, setRecallRunLines] = useState<number[]>([]);
+  const [recallRunIndex, setRecallRunIndex] = useState(0);
+  const [recallRunResults, setRecallRunResults] = useState<RecallSegmentStatus[]>(() =>
+    Array.from({ length: RECALL_RUN_SIZE }, () => "pending")
+  );
+  const [recallFlashIndex, setRecallFlashIndex] = useState<number | null>(null);
   const [recallStreak, setRecallStreak] = useState(0);
+  const [recallBestStreak, setRecallBestStreak] = useState(0);
+  const [recallElapsedSeconds, setRecallElapsedSeconds] = useState(0);
+  const [recallPlayerMovesCount, setRecallPlayerMovesCount] = useState(0);
+  const [isRecallSummaryOpen, setIsRecallSummaryOpen] = useState(false);
   const activeLine = opening.lines[selectedLineIndex] || opening.lines[0];
 
   // Current run stage (0 = Learn, 1 = Recall, 2 = Pattern Drill, 3 = Mastered Replay Drill)
@@ -179,6 +204,7 @@ export function OpeningTrainer({ opening }: { opening: Opening }) {
   const autoNextTimerRef = useRef<number | null>(null);
   const reviewJumpTimerRef = useRef<number | null>(null);
   const recallQueueRef = useRef<number[]>([]);
+  const recallFlashTimerRef = useRef<number | null>(null);
   const lastInitKeyRef = useRef<string>("");
   const didAutoEnterRecallRef = useRef<boolean>(false);
 
@@ -229,6 +255,7 @@ export function OpeningTrainer({ opening }: { opening: Opening }) {
       shakeTimerRef,
       autoNextTimerRef,
       reviewJumpTimerRef,
+      recallFlashTimerRef,
     ];
     for (const ref of timers) {
       if (ref.current !== null) {
@@ -238,15 +265,29 @@ export function OpeningTrainer({ opening }: { opening: Opening }) {
     }
   }, []);
 
-  const popNextFromRecallQueue = useCallback(
-    (avoidIdx?: number): { index: number; posInCycle: number } => {
-      if (opening.lines.length === 0) return { index: 0, posInCycle: 1 };
-      if (recallQueueRef.current.length === 0) {
-        recallQueueRef.current = createShuffledQueue(opening.lines.length, avoidIdx);
+  const drawRecallRunSet = useCallback(
+    (avoidIdx?: number): number[] => {
+      const total = opening.lines.length;
+      if (total === 0) return [0];
+      const count = Math.min(RECALL_RUN_SIZE, total);
+      const picked: number[] = [];
+      for (let i = 0; i < count; i++) {
+        if (recallQueueRef.current.length === 0) {
+          recallQueueRef.current = createShuffledQueue(
+            total,
+            i === 0 ? avoidIdx : picked[picked.length - 1]
+          );
+        }
+        let next = recallQueueRef.current.shift() ?? 0;
+        if (picked.includes(next)) {
+          const fallback = Array.from({ length: total }, (_, idx) => idx).find(
+            (idx) => !picked.includes(idx)
+          );
+          if (fallback !== undefined) next = fallback;
+        }
+        picked.push(next);
       }
-      const nextIndex = recallQueueRef.current.shift() ?? 0;
-      const posInCycle = opening.lines.length - recallQueueRef.current.length;
-      return { index: nextIndex, posInCycle };
+      return picked;
     },
     [opening.lines.length]
   );
@@ -390,33 +431,75 @@ export function OpeningTrainer({ opening }: { opening: Opening }) {
     };
   }, [readAccount]);
 
-  const launchNextRandomRecall = useCallback(
-    (avoidIdx?: number) => {
-      const { index: nextIdx, posInCycle } = popNextFromRecallQueue(avoidIdx);
-      const nextLine = opening.lines[nextIdx] || opening.lines[0];
-      lastInitKeyRef.current = `${opening.slug}:${nextLine.id}`;
+  const loadRecallRunPosition = useCallback(
+    (posIndex: number, runLineIndices: number[]) => {
+      const targetIdx = runLineIndices[posIndex] ?? 0;
+      const targetLine = opening.lines[targetIdx] || opening.lines[0];
+      lastInitKeyRef.current = `${opening.slug}:${targetLine.id}`;
       setIsRandomRecall(true);
-      setRecallPositionNum(posInCycle);
-      setSelectedLineIndex(nextIdx);
-      startLineRun(nextLine.moves, 3);
+      setIsRecallSummaryOpen(false);
+      setRecallRunIndex(posIndex);
+      setSelectedLineIndex(targetIdx);
+      startLineRun(targetLine.moves, 3);
     },
-    [opening.lines, opening.slug, popNextFromRecallQueue, startLineRun]
+    [opening.lines, opening.slug, startLineRun]
   );
+
+  const startFreshRecallRun = useCallback(
+    (avoidIdx?: number) => {
+      const runSet = drawRecallRunSet(avoidIdx);
+      setRecallRunLines(runSet);
+      setRecallRunResults(Array.from({ length: runSet.length }, () => "pending"));
+      setRecallFlashIndex(null);
+      setRecallStreak(0);
+      setRecallBestStreak(0);
+      setRecallElapsedSeconds(0);
+      setRecallPlayerMovesCount(0);
+      setIsRecallSummaryOpen(false);
+      loadRecallRunPosition(0, runSet);
+    },
+    [drawRecallRunSet, loadRecallRunPosition]
+  );
+
+  // Elapsed timer during active 5-Position Recall Run
+  useEffect(() => {
+    if (!hasMounted || !isRandomRecall || isRecallSummaryOpen) return;
+    const interval = window.setInterval(() => {
+      setRecallElapsedSeconds((prev) => prev + 1);
+    }, 1000);
+    return () => window.clearInterval(interval);
+  }, [hasMounted, isRandomRecall, isRecallSummaryOpen]);
 
   // Initialize board AFTER progressLoaded hydrates
   useEffect(() => {
     if (!hasMounted || !progressLoaded) return;
     if (!didAutoEnterRecallRef.current) {
       didAutoEnterRecallRef.current = true;
-      const isOpeningMastered =
-        opening.lines.length > 0 &&
-        opening.lines.every((l) => getLineStage(progressMap, opening.slug, l.id) >= 3);
+      const lineIds = opening.lines.map((l) => l.id);
+      const isOpeningMastered = isOpeningFullyMastered(
+        progressMap,
+        opening.slug,
+        lineIds
+      );
 
       if (isOpeningMastered) {
         recallQueueRef.current = createShuffledQueue(opening.lines.length);
-        setRecallStreak(0);
-        launchNextRandomRecall();
+        startFreshRecallRun();
         return () => clearTimers();
+      }
+
+      // Resume partially mastered opening at the first unmastered line
+      const masteredCount = lineIds.filter(
+        (id) => getLineStage(progressMap, opening.slug, id) >= 3
+      ).length;
+      if (masteredCount > 0 && masteredCount < opening.lines.length) {
+        const nextUnmasteredIdx = opening.lines.findIndex(
+          (l) => getLineStage(progressMap, opening.slug, l.id) < 3
+        );
+        if (nextUnmasteredIdx > 0 && nextUnmasteredIdx !== selectedLineIndex) {
+          setSelectedLineIndex(nextUnmasteredIdx);
+          return;
+        }
       }
     }
 
@@ -432,9 +515,10 @@ export function OpeningTrainer({ opening }: { opening: Opening }) {
     progressMap,
     opening.slug,
     opening.lines,
+    selectedLineIndex,
     activeLine.id,
     activeLine.moves,
-    launchNextRandomRecall,
+    startFreshRecallRun,
     startLineRun,
     clearTimers,
   ]);
@@ -462,6 +546,13 @@ export function OpeningTrainer({ opening }: { opening: Opening }) {
   const savedLineStage = hasMounted
     ? getLineStage(progressMap, opening.slug, activeLine.id)
     : 0;
+  const isOpeningMastered =
+    hasMounted &&
+    isOpeningFullyMastered(
+      progressMap,
+      opening.slug,
+      opening.lines.map((l) => l.id)
+    );
 
   // User plies across the ENTIRE line (1 circle per user move from start to finish)
   const userPlies = useMemo(() => {
@@ -494,12 +585,64 @@ export function OpeningTrainer({ opening }: { opening: Opening }) {
         return;
       }
 
+      // 5-Position Recall Run handling (clean or mistake advances through the 5-set)
+      if (isRandomRecall) {
+        const isClean = finalMissedPlies.length === 0;
+        const nextResults: RecallSegmentStatus[] = recallRunResults.map((r, i) =>
+          i === recallRunIndex ? (isClean ? "clean" : "missed") : r
+        );
+        setRecallRunResults(nextResults);
+
+        if (isClean) {
+          const nextStreak = recallStreak + 1;
+          setRecallStreak(nextStreak);
+          setRecallBestStreak((prev) => Math.max(prev, nextStreak));
+          setRecallFlashIndex(recallRunIndex);
+          if (recallFlashTimerRef.current !== null) {
+            window.clearTimeout(recallFlashTimerRef.current);
+          }
+          recallFlashTimerRef.current = window.setTimeout(() => {
+            setRecallFlashIndex(null);
+          }, 520);
+          setCompletionState("drill-done");
+          soundManager.playSuccess();
+          haptics.trigger("solve");
+        } else {
+          setRecallStreak(0);
+          setCompletionState("recall-missed");
+          haptics.trigger("button");
+        }
+
+        const nextPosIdx = recallRunIndex + 1;
+        const totalInRun = recallRunLines.length || RECALL_RUN_SIZE;
+        if (autoNextTimerRef.current !== null) window.clearTimeout(autoNextTimerRef.current);
+
+        if (nextPosIdx < totalInRun) {
+          autoNextTimerRef.current = window.setTimeout(() => {
+            loadRecallRunPosition(nextPosIdx, recallRunLines);
+          }, 780);
+        } else {
+          const cleanTotal = nextResults.filter((r) => r === "clean").length;
+          autoNextTimerRef.current = window.setTimeout(() => {
+            setIsRecallSummaryOpen(true);
+            if (cleanTotal >= Math.max(3, totalInRun - 1)) {
+              try {
+                confetti({
+                  particleCount: 48,
+                  spread: 62,
+                  origin: { y: 0.58 },
+                  colors: ["#c29b78", "#e8d3b9", "#f5f5f5", "#10b981"],
+                });
+              } catch {}
+            }
+          }, 520);
+        }
+        return;
+      }
+
       // If mistakes/hints occurred in Stage 1, 2, or 3 -> enter Targeted Mistake Redo!
       if (finalMissedPlies.length > 0) {
         const sortedQueue = [...finalMissedPlies].sort((a, b) => a - b);
-        if (isRandomRecall) {
-          setRecallStreak(0);
-        }
         setDrillPhase("reviewing-mistakes");
         setReviewQueue(sortedQueue);
         setStatusMessage("Reviewing missed steps");
@@ -546,19 +689,6 @@ export function OpeningTrainer({ opening }: { opening: Opening }) {
         return;
       }
 
-      // Stage 3 / Mastery Recall clean completion
-      if (isRandomRecall) {
-        setRecallStreak((s) => s + 1);
-        setCompletionState("drill-done");
-        soundManager.playSuccess();
-        haptics.trigger("solve");
-        if (autoNextTimerRef.current !== null) window.clearTimeout(autoNextTimerRef.current);
-        autoNextTimerRef.current = window.setTimeout(() => {
-          launchNextRandomRecall(selectedLineIndex);
-        }, 900);
-        return;
-      }
-
       setCompletionState("drill-done");
       soundManager.playSuccess();
       haptics.trigger("solve");
@@ -569,8 +699,11 @@ export function OpeningTrainer({ opening }: { opening: Opening }) {
       activeLine.moves,
       opening.slug,
       isRandomRecall,
-      launchNextRandomRecall,
-      selectedLineIndex,
+      recallRunResults,
+      recallRunIndex,
+      recallRunLines,
+      recallStreak,
+      loadRecallRunPosition,
       userPlies,
       totalUserSteps,
       jumpBoardToPlayerPly,
@@ -850,6 +983,9 @@ export function OpeningTrainer({ opening }: { opening: Opening }) {
       }
 
       // Normal run progression
+      if (isRandomRecall) {
+        setRecallPlayerMovesCount((c) => c + 1);
+      }
       const wasPreviouslyMissed = missedPlies.includes(moveIndex);
       if (!wasPreviouslyMissed) {
         setStepStatuses((prev) => ({ ...prev, [moveIndex]: "correct" }));
@@ -1094,11 +1230,20 @@ export function OpeningTrainer({ opening }: { opening: Opening }) {
   const totalRunPlies = Math.max(1, activeLine.moves.length - startPly);
   const runPct = Math.round((donePlies / totalRunPlies) * 100);
 
+  const recallRunTotal = recallRunLines.length || RECALL_RUN_SIZE;
+  const recallCleanCount = recallRunResults.filter((r) => r === "clean").length;
+  const recallAccuracyPct =
+    recallRunTotal > 0 ? Math.round((recallCleanCount / recallRunTotal) * 100) : 0;
+  const avgSpeedSeconds =
+    recallPlayerMovesCount > 0
+      ? (recallElapsedSeconds / recallPlayerMovesCount).toFixed(1)
+      : "0.0";
+
   return (
     <div className="min-h-screen w-full bg-[#0a0908] text-[#f5f5f5] selection:bg-[#c29b78] selection:text-[#0a0908]">
       <div className="max-w-md mx-auto px-4 pt-6 sm:pt-8 pb-28">
         {/* Sleek Single-Row Top Bar (Full-width anchor for dropdown) */}
-        <header ref={lineMenuRef} className="relative z-[60] mb-2">
+        <header ref={lineMenuRef} className="relative z-[60] mb-2.5">
           <div className="flex items-center justify-between gap-3">
             <div className="flex items-center gap-1.5 min-w-0">
               <Link
@@ -1118,6 +1263,15 @@ export function OpeningTrainer({ opening }: { opening: Opening }) {
                 </h1>
                 <BookOpen className="w-3.5 h-3.5 text-[#c29b78]/80 group-hover:text-[#c29b78] shrink-0 transition-colors" />
               </Link>
+              {isOpeningMastered && (
+                <span
+                  aria-label="Opening 100% mastered"
+                  title="Opening Mastered"
+                  className="inline-flex items-center justify-center w-6 h-6 rounded-full bg-[#c29b78]/12 border border-[#c29b78]/35 text-[#c29b78] shrink-0"
+                >
+                  <Crown className="w-3 h-3" strokeWidth={2.1} />
+                </span>
+              )}
             </div>
 
             {/* Compact Non-Truncating Line Selector Pill */}
@@ -1130,7 +1284,9 @@ export function OpeningTrainer({ opening }: { opening: Opening }) {
               {isRandomRecall ? (
                 <>
                   <Shuffle className="w-3 h-3 text-[#c29b78] shrink-0" />
-                  <span className="text-[#c29b78]">Random Recall</span>
+                  <span className="font-mono tabular-nums text-[#c29b78]">
+                    Run {Math.min(recallRunIndex + 1, recallRunTotal)} / {recallRunTotal}
+                  </span>
                 </>
               ) : (
                 <span className="font-mono tabular-nums text-[#e6c9a8]">
@@ -1160,14 +1316,7 @@ export function OpeningTrainer({ opening }: { opening: Opening }) {
                   type="button"
                   onClick={() => {
                     setIsLineMenuOpen(false);
-                    if (!isRandomRecall) {
-                      recallQueueRef.current = createShuffledQueue(
-                        opening.lines.length,
-                        selectedLineIndex
-                      );
-                      setRecallStreak(0);
-                    }
-                    launchNextRandomRecall(selectedLineIndex);
+                    startFreshRecallRun(selectedLineIndex);
                   }}
                   className={`w-full px-4 py-3 flex items-center justify-between gap-3 text-left text-xs border-b border-white/[0.08] transition-colors cursor-pointer ${
                     isRandomRecall
@@ -1177,10 +1326,10 @@ export function OpeningTrainer({ opening }: { opening: Opening }) {
                 >
                   <span className="inline-flex items-center gap-2">
                     <Shuffle className="w-3.5 h-3.5 shrink-0" />
-                    <span>Random Recall Mode</span>
+                    <span>5-Position Recall Run</span>
                   </span>
                   <span className="font-mono text-[10px] text-zinc-500 shrink-0">
-                    {opening.lines.length} lines
+                    {RECALL_RUN_SIZE} positions
                   </span>
                 </button>
 
@@ -1193,6 +1342,7 @@ export function OpeningTrainer({ opening }: { opening: Opening }) {
                       type="button"
                       onClick={() => {
                         setIsRandomRecall(false);
+                        setIsRecallSummaryOpen(false);
                         lastInitKeyRef.current = "";
                         setSelectedLineIndex(idx);
                         setIsLineMenuOpen(false);
@@ -1220,32 +1370,86 @@ export function OpeningTrainer({ opening }: { opening: Opening }) {
           </AnimatePresence>
         </header>
 
-        {/* Active Line Name & Minimalist Stage / Recall Indicator Row */}
-        <div className="flex items-center justify-between gap-3 px-0.5 mb-2.5">
-          {isRandomRecall ? (
-            <>
+        {/* Active Line Name & Minimalist Stage / 5-Position Recall Run Row */}
+        {isRandomRecall ? (
+          <div className="space-y-2.5 mb-3">
+            <div className="flex items-center justify-between gap-3 px-0.5">
               <div className="min-w-0">
                 <div className="flex items-center gap-2 text-xs font-medium text-[#c29b78]">
-                  <span>Mastery Recall</span>
+                  <span className="font-mono tabular-nums">
+                    Run {Math.min(recallRunIndex + 1, recallRunTotal)} / {recallRunTotal}
+                  </span>
                   <span aria-hidden="true" className="w-1 h-1 rounded-full bg-[#c29b78]/60" />
-                  <span className="text-zinc-300 font-normal">Random Positions</span>
-                </div>
-                <div className="text-xs text-zinc-500 mt-0.5 line-clamp-1">
-                  {activeLine.name}
+                  <span className="text-zinc-300 font-normal truncate">
+                    {activeLine.name}
+                  </span>
                 </div>
               </div>
 
-              <div className="flex flex-col items-end gap-0.5 shrink-0 font-mono tabular-nums text-[11px]">
-                <span className="text-zinc-300">
-                  Position {recallPositionNum} / {opening.lines.length}
+              <div className="flex items-center gap-2 shrink-0">
+                <span
+                  className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full border font-mono tabular-nums text-[11px] transition-all ${
+                    recallStreak >= 3
+                      ? "bg-[#c29b78]/15 border-[#c29b78]/45 text-[#e6c9a8] shadow-[0_0_12px_rgba(194,155,120,0.28)]"
+                      : recallStreak > 0
+                      ? "bg-white/[0.06] border-white/12 text-zinc-200"
+                      : "bg-white/[0.03] border-white/[0.07] text-zinc-500"
+                  }`}
+                >
+                  <Flame
+                    className={`w-3 h-3 ${
+                      recallStreak >= 3
+                        ? "text-[#c29b78]"
+                        : recallStreak > 0
+                        ? "text-amber-400/80"
+                        : "text-zinc-600"
+                    }`}
+                  />
+                  <span>{recallStreak}</span>
                 </span>
-                {recallStreak > 0 && (
-                  <span className="text-[#c29b78]">{recallStreak} streak</span>
-                )}
+
+                <span className="inline-flex items-center gap-1 font-mono tabular-nums text-[11px] text-zinc-400">
+                  <Clock className="w-3 h-3 text-zinc-500" />
+                  <span>{formatElapsedTimer(recallElapsedSeconds)}</span>
+                </span>
               </div>
-            </>
-          ) : (
-            <>
+            </div>
+
+            {/* 5-Segment Recall Run Progress Bar */}
+            <div
+              className="flex items-center gap-1.5"
+              aria-label={`Recall Run progress ${recallRunIndex + 1} of ${recallRunTotal}`}
+            >
+              {Array.from({ length: recallRunTotal }, (_, idx) => {
+                const seg = recallRunResults[idx] || "pending";
+                const isActive = idx === recallRunIndex && !isRecallSummaryOpen;
+                const isFlashing = recallFlashIndex === idx;
+
+                let barClass = "bg-white/[0.1]";
+                if (seg === "clean") {
+                  barClass = isFlashing
+                    ? "bg-emerald-400 shadow-[0_0_10px_rgba(52,211,153,0.6)]"
+                    : "bg-emerald-400/80";
+                } else if (seg === "missed") {
+                  barClass = "bg-amber-400/85";
+                } else if (isActive) {
+                  barClass = "bg-[#c29b78]";
+                }
+
+                return (
+                  <motion.span
+                    key={idx}
+                    animate={isFlashing ? { scaleY: [1, 1.45, 1] } : { scaleY: 1 }}
+                    transition={{ duration: 0.35, ease: IOS_EASE }}
+                    className={`h-1.5 flex-1 rounded-full transition-colors duration-200 ${barClass}`}
+                  />
+                );
+              })}
+            </div>
+          </div>
+        ) : (
+          <>
+            <div className="flex items-center justify-between gap-3 px-0.5 mb-2.5">
               <div className="min-w-0">
                 <div className="text-sm font-medium text-zinc-100 leading-snug line-clamp-1">
                   {activeLine.name}
@@ -1270,19 +1474,19 @@ export function OpeningTrainer({ opening }: { opening: Opening }) {
               <div className="shrink-0 self-end pb-1">
                 <StageDots stage={savedLineStage} />
               </div>
-            </>
-          )}
-        </div>
+            </div>
 
-        {/* Thin Run Progress Bar */}
-        <div className="h-[2px] w-full rounded-full bg-white/[0.07] overflow-hidden mb-3">
-          <div
-            style={{ width: `${runPct}%` }}
-            className={`h-full rounded-full transition-all duration-200 ${
-              missedPlies.length > 0 && activeRunStage > 0 ? "bg-rose-400" : "bg-[#c29b78]"
-            }`}
-          />
-        </div>
+            {/* Thin Run Progress Bar */}
+            <div className="h-[2px] w-full rounded-full bg-white/[0.07] overflow-hidden mb-3">
+              <div
+                style={{ width: `${runPct}%` }}
+                className={`h-full rounded-full transition-all duration-200 ${
+                  missedPlies.length > 0 && activeRunStage > 0 ? "bg-rose-400" : "bg-[#c29b78]"
+                }`}
+              />
+            </div>
+          </>
+        )}
 
         {/* Pattern Drill Checkpoint Pill (Exact Step Counter, zero countdown clutter) */}
         {isPatternDrillStart && completionState === "none" && drillPhase === "normal" && totalUserSteps > 0 && (
@@ -1353,6 +1557,84 @@ export function OpeningTrainer({ opening }: { opening: Opening }) {
               color={hintPalette.arrowColor}
             />
           )}
+
+          {/* 5-Position Recall Run Summary Card Overlay */}
+          <AnimatePresence>
+            {isRandomRecall && isRecallSummaryOpen && (
+              <motion.div
+                initial={{ opacity: 0, scale: 0.96 }}
+                animate={{ opacity: 1, scale: 1 }}
+                exit={{ opacity: 0, scale: 0.96 }}
+                transition={IOS_SPRING}
+                className="absolute inset-0 z-30 flex items-center justify-center bg-[#0a0908]/88 backdrop-blur-md p-5"
+              >
+                <div className="w-full max-w-xs rounded-2xl bg-[#12100e]/95 border border-[#c29b78]/30 p-6 shadow-2xl text-center">
+                  <div className="w-11 h-11 rounded-2xl bg-[#c29b78]/12 border border-[#c29b78]/35 text-[#c29b78] flex items-center justify-center mx-auto mb-3.5">
+                    <Crown className="w-5 h-5" strokeWidth={2} />
+                  </div>
+
+                  <h2 className="text-lg font-bold tracking-tight text-[#f5f5f5]">
+                    Recall Run Complete
+                  </h2>
+                  <p className="text-xs text-zinc-400 mt-1">
+                    {opening.name}
+                  </p>
+
+                  <div className="mt-5 grid grid-cols-3 gap-2 text-center">
+                    <div className="rounded-xl bg-white/[0.04] border border-white/[0.07] px-2 py-2.5">
+                      <div className="font-mono tabular-nums text-sm font-bold text-[#e6c9a8]">
+                        {recallAccuracyPct}%
+                      </div>
+                      <div className="text-[10px] text-zinc-500 mt-0.5 tabular-nums">
+                        {recallCleanCount}/{recallRunTotal} Clean
+                      </div>
+                    </div>
+
+                    <div className="rounded-xl bg-white/[0.04] border border-white/[0.07] px-2 py-2.5">
+                      <div className="inline-flex items-center justify-center gap-1 font-mono tabular-nums text-sm font-bold text-[#f5f5f5]">
+                        <Flame className="w-3.5 h-3.5 text-[#c29b78]" />
+                        <span>{recallBestStreak}</span>
+                      </div>
+                      <div className="text-[10px] text-zinc-500 mt-0.5">
+                        Best Streak
+                      </div>
+                    </div>
+
+                    <div className="rounded-xl bg-white/[0.04] border border-white/[0.07] px-2 py-2.5">
+                      <div className="font-mono tabular-nums text-sm font-bold text-[#f5f5f5]">
+                        {avgSpeedSeconds}s
+                      </div>
+                      <div className="text-[10px] text-zinc-500 mt-0.5">
+                        Per Move
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="mt-5 space-y-2">
+                    <button
+                      type="button"
+                      onClick={() => startFreshRecallRun(selectedLineIndex)}
+                      className="w-full h-10 rounded-xl bg-[#c29b78] hover:bg-[#d4b08f] text-[#0a0908] text-xs font-bold inline-flex items-center justify-center gap-1.5 active:scale-[0.98] transition-all cursor-pointer"
+                    >
+                      <Shuffle className="w-3.5 h-3.5" />
+                      <span>Run Another 5</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setIsRecallSummaryOpen(false);
+                        setIsLineMenuOpen(true);
+                      }}
+                      className="w-full h-9 rounded-xl bg-white/[0.05] hover:bg-white/[0.09] border border-white/[0.08] text-xs font-medium text-zinc-300 hover:text-white active:scale-[0.98] transition-all cursor-pointer"
+                    >
+                      Pick a Line
+                    </button>
+                  </div>
+                </div>
+              </motion.div>
+            )}
+          </AnimatePresence>
         </div>
 
         {/* Action Bar (Status/Coaching on Left + Hint / Back / Forward / Reset on Right) */}
@@ -1558,28 +1840,53 @@ export function OpeningTrainer({ opening }: { opening: Opening }) {
             </motion.div>
           )}
 
-          {completionState === "drill-done" && (
+          {(completionState === "drill-done" || completionState === "recall-missed") && !isRecallSummaryOpen && (
             <motion.div
-              key="drill-done"
+              key={completionState}
               initial={{ opacity: 0, y: 6 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -4 }}
-              className="mt-4 flex items-center justify-between gap-3 px-4 py-3 rounded-xl bg-[#11100e]/90 border border-[#c29b78]/30"
+              className={`mt-4 flex items-center justify-between gap-3 px-4 py-3 rounded-xl bg-[#11100e]/90 border ${
+                completionState === "recall-missed"
+                  ? "border-amber-400/30"
+                  : "border-[#c29b78]/30"
+              }`}
             >
               <div className="flex items-center gap-2 min-w-0">
-                <CheckCircle2 className="w-4 h-4 text-[#c29b78] shrink-0" />
+                {completionState === "recall-missed" ? (
+                  <AlertCircle className="w-4 h-4 text-amber-400 shrink-0" />
+                ) : (
+                  <CheckCircle2 className="w-4 h-4 text-[#c29b78] shrink-0" />
+                )}
                 <span className="text-sm text-neutral-200 truncate">
-                  {isRandomRecall ? "Clean recall" : "Clean pattern drill"}
+                  {completionState === "recall-missed"
+                    ? "Mistake logged"
+                    : isRandomRecall
+                    ? "Clean recall"
+                    : "Clean pattern drill"}
                 </span>
               </div>
               <div className="flex items-center gap-2 shrink-0">
                 {isRandomRecall ? (
                   <button
                     type="button"
-                    onClick={() => launchNextRandomRecall(selectedLineIndex)}
+                    onClick={() => {
+                      if (autoNextTimerRef.current !== null) {
+                        window.clearTimeout(autoNextTimerRef.current);
+                        autoNextTimerRef.current = null;
+                      }
+                      const nextIdx = recallRunIndex + 1;
+                      if (nextIdx < recallRunTotal) {
+                        loadRecallRunPosition(nextIdx, recallRunLines);
+                      } else {
+                        setIsRecallSummaryOpen(true);
+                      }
+                    }}
                     className="h-8 px-3.5 rounded-lg bg-[#c29b78] hover:bg-[#d4b08f] text-[#0a0908] text-xs font-bold inline-flex items-center gap-1 transition-colors cursor-pointer whitespace-nowrap"
                   >
-                    <span>Next Position</span>
+                    <span>
+                      {recallRunIndex + 1 < recallRunTotal ? "Next Position" : "View Summary"}
+                    </span>
                     <ArrowRight className="w-3.5 h-3.5" />
                   </button>
                 ) : (

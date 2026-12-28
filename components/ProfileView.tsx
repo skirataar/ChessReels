@@ -38,6 +38,13 @@ import { formatTitle } from "@/lib/formatTitle";
 import { haptics } from "@/lib/haptics";
 import { isGuestAccount, isGuestUserId } from "@/lib/guestAccount";
 import { sounds } from "@/lib/audio";
+import { OPENINGS } from "@/lib/openings";
+import {
+  getTotalMasteredOpeningsCount,
+  loadAndSyncOpeningProgress,
+  readLocalOpeningProgress,
+  type OpeningProgressMap,
+} from "@/lib/openingProgress";
 
 export interface ProfileViewProps {
   currentElo?: number;
@@ -135,6 +142,12 @@ export function ProfileView({
 
   // 7-Day Activity data
   const [weeklyActivity, setWeeklyActivity] = useState<{ day: string; count: number; isToday: boolean }[]>([]);
+  const [openingProgress, setOpeningProgress] = useState<OpeningProgressMap>({});
+
+  const openingsMasteredCount = useMemo(
+    () => getTotalMasteredOpeningsCount(openingProgress, OPENINGS),
+    [openingProgress]
+  );
 
   // Sync isolated account data strictly for current user
   const syncLocalData = () => {
@@ -294,15 +307,31 @@ export function ProfileView({
 
   useEffect(() => {
     syncLocalData();
+    setOpeningProgress(readLocalOpeningProgress());
+    loadAndSyncOpeningProgress().then((merged) => {
+      setOpeningProgress(merged);
+    });
+
+    const handleOpeningProgressUpdate = (e: Event) => {
+      const custom = e as CustomEvent<OpeningProgressMap>;
+      if (custom.detail) {
+        setOpeningProgress(custom.detail);
+      } else {
+        setOpeningProgress(readLocalOpeningProgress());
+      }
+    };
+
     window.addEventListener("account-updated", syncLocalData);
     window.addEventListener("plan-updated", syncLocalData);
     window.addEventListener("bookmarks-updated", syncLocalData);
     window.addEventListener("target-elo-updated", syncLocalData);
+    window.addEventListener("opening-progress-updated", handleOpeningProgressUpdate);
     return () => {
       window.removeEventListener("account-updated", syncLocalData);
       window.removeEventListener("plan-updated", syncLocalData);
       window.removeEventListener("bookmarks-updated", syncLocalData);
       window.removeEventListener("target-elo-updated", syncLocalData);
+      window.removeEventListener("opening-progress-updated", handleOpeningProgressUpdate);
     };
   }, [propUserAccount, propElo, propStreak]);
 
@@ -782,10 +811,10 @@ export function ProfileView({
         {activeTab === "overview" && (
           <div className="space-y-4 max-w-lg mx-auto">
             {/* Streaks & Performance Grid */}
-            <div className="grid grid-cols-3 gap-2">
+            <div className="grid grid-cols-2 gap-2">
               <div className="p-3 rounded-xl bg-[#12100e] border border-white/10 flex flex-col items-center text-center">
                 <Flame className="w-4 h-4 text-amber-500 mb-1" />
-                <span className="text-base font-mono font-extrabold text-zinc-100">
+                <span className="text-base font-mono tabular-nums font-extrabold text-zinc-100">
                   {dailyStreak}
                 </span>
                 <span className="text-[10px] text-zinc-400 uppercase tracking-wider mt-0.5">
@@ -795,7 +824,7 @@ export function ProfileView({
 
               <div className="p-3 rounded-xl bg-[#12100e] border border-white/10 flex flex-col items-center text-center">
                 <Snowflake className="w-4 h-4 text-cyan-400 mb-1" />
-                <span className="text-base font-mono font-extrabold text-zinc-100">
+                <span className="text-base font-mono tabular-nums font-extrabold text-zinc-100">
                   {streakFreezes}
                 </span>
                 <span className="text-[10px] text-zinc-400 uppercase tracking-wider mt-0.5">
@@ -805,11 +834,21 @@ export function ProfileView({
 
               <div className="p-3 rounded-xl bg-[#12100e] border border-white/10 flex flex-col items-center text-center">
                 <Zap className="w-4 h-4 text-[#c29b78] mb-1" />
-                <span className="text-base font-mono font-extrabold text-zinc-100">
+                <span className="text-base font-mono tabular-nums font-extrabold text-zinc-100">
                   {bestCombo}x
                 </span>
                 <span className="text-[10px] text-zinc-400 uppercase tracking-wider mt-0.5">
                   Best Combo
+                </span>
+              </div>
+
+              <div className="p-3 rounded-xl bg-[#12100e] border border-[#c29b78]/25 flex flex-col items-center text-center">
+                <Crown className="w-4 h-4 text-[#c29b78] mb-1" />
+                <span className="text-base font-mono tabular-nums font-extrabold text-zinc-100">
+                  {openingsMasteredCount} / {OPENINGS.length}
+                </span>
+                <span className="text-[10px] text-zinc-400 uppercase tracking-wider mt-0.5">
+                  Openings Mastered
                 </span>
               </div>
             </div>
