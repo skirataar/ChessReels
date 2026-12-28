@@ -7,6 +7,8 @@ import { opening as viennaGambit } from "./data/vienna-gambit";
 import { opening as scotchGame } from "./data/scotch-game";
 import { opening as englishOpening } from "./data/english-opening";
 import { opening as catalanOpening } from "./data/catalan-opening";
+import { opening as kingsGambit } from "./data/kings-gambit";
+import { opening as retiOpening } from "./data/reti-opening";
 import { opening as vsCaroKann } from "./data/vs-caro-kann";
 import { opening as vsSicilian } from "./data/vs-sicilian";
 import { opening as vsKingsIndian } from "./data/vs-kings-indian";
@@ -15,6 +17,8 @@ import { opening as vsSlav } from "./data/vs-slav";
 import { opening as vsNimzoIndian } from "./data/vs-nimzo-indian";
 import { opening as vsScandinavian } from "./data/vs-scandinavian";
 import { opening as vsPirc } from "./data/vs-pirc";
+import { opening as vsGrunfeld } from "./data/vs-grunfeld";
+import { opening as vsPetroff } from "./data/vs-petroff";
 import { opening as caroKannDefense } from "./data/caro-kann-defense";
 import { opening as sicilianDefense } from "./data/sicilian-defense";
 import { opening as kingsIndianDefense } from "./data/kings-indian-defense";
@@ -23,6 +27,8 @@ import { opening as slavDefense } from "./data/slav-defense";
 import { opening as nimzoIndianDefense } from "./data/nimzo-indian-defense";
 import { opening as scandinavianDefense } from "./data/scandinavian-defense";
 import { opening as pircDefense } from "./data/pirc-defense";
+import { opening as grunfeldDefense } from "./data/grunfeld-defense";
+import { opening as petroffDefense } from "./data/petroff-defense";
 import { opening as vsLondonSystem } from "./data/vs-london-system";
 import { opening as vsItalianGame } from "./data/vs-italian-game";
 import { opening as vsQueensGambit } from "./data/vs-queens-gambit";
@@ -31,6 +37,8 @@ import { opening as vsViennaGambit } from "./data/vs-vienna-gambit";
 import { opening as vsScotchGame } from "./data/vs-scotch-game";
 import { opening as vsEnglishOpening } from "./data/vs-english-opening";
 import { opening as vsCatalanOpening } from "./data/vs-catalan-opening";
+import { opening as vsKingsGambit } from "./data/vs-kings-gambit";
+import { opening as vsRetiOpening } from "./data/vs-reti-opening";
 
 export type { Opening, OpeningCategory, OpeningLine, OpeningMeta } from "./types";
 
@@ -43,6 +51,8 @@ export const WHITE_OPENINGS: Opening[] = [
   scotchGame,
   englishOpening,
   catalanOpening,
+  kingsGambit,
+  retiOpening,
   vsCaroKann,
   vsSicilian,
   vsKingsIndian,
@@ -51,6 +61,8 @@ export const WHITE_OPENINGS: Opening[] = [
   vsNimzoIndian,
   vsScandinavian,
   vsPirc,
+  vsGrunfeld,
+  vsPetroff,
 ];
 
 export const BLACK_OPENINGS: Opening[] = [
@@ -62,6 +74,8 @@ export const BLACK_OPENINGS: Opening[] = [
   nimzoIndianDefense,
   scandinavianDefense,
   pircDefense,
+  grunfeldDefense,
+  petroffDefense,
   vsLondonSystem,
   vsItalianGame,
   vsQueensGambit,
@@ -70,6 +84,8 @@ export const BLACK_OPENINGS: Opening[] = [
   vsScotchGame,
   vsEnglishOpening,
   vsCatalanOpening,
+  vsKingsGambit,
+  vsRetiOpening,
 ];
 
 export const OPENINGS: Opening[] = [...WHITE_OPENINGS, ...BLACK_OPENINGS];

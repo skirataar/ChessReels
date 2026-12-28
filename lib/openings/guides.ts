@@ -293,4 +293,76 @@ export const OPENING_GUIDES: Record<string, OpeningGuideContent> = {
     whoShouldPlay:
       "Ideal for 1...d5 and Nimzo/QGD players looking to disarm one of White's toughest modern positional weapons.",
   },
+  "kings-gambit": {
+    styleTag: "Romantic & Tactical",
+    corePlan: [
+      "The King's Gambit (1.e4 e5 2.f4) throws open the kingside immediately in pursuit of rapid central control and open f-file attacks. After 2...exf4 3.Nf3, White prevents ...Qh4+ checks and prepares to build a sweeping d4-e4 pawn center while targeting Black's exposed f7 pawn.",
+      "Against stubborn 3...g5 defenses, White either undermines the pawn chain directly with 4.h4 and leaps into e5 (Kieseritzky) or launches wild piece sacrifices like the Muzio and Allgaier Gambits. Against the Falkbeer (2...d5) or Classical (2...Bc5), White stays flexible, develops swiftly, and converts open central lines into direct threats.",
+    ],
+    whoShouldPlay:
+      "Built for fearless tactical players who thrive on open f-files, creative sacrifices, and relentless attacking pressure.",
+  },
+  "reti-opening": {
+    styleTag: "Hypermodern & Flexible",
+    corePlan: [
+      "The Réti Opening (1.Nf3 d5 2.c4) attacks Black's center immediately from the flanks without committing White's central pawns early. If Black pushes forward with 2...d4, White undermines the advanced pawn chain with e3 or b4 (Reversed Blumenfeld), while 2...dxc4 lets White regain the pawn comfortably with e3 and Bxc4 or Na3.",
+      "When Black defends passively with ...c6 or ...e6, White seamlessly pivots into double-fianchetto setups (b3 + g3) or King's Indian Attack structures, keeping every piece aimed harmoniously toward central control before launching decisive e4 or c5 breaks.",
+    ],
+    whoShouldPlay:
+      "Ideal for positional and strategic players who enjoy flexible move orders, asymmetric structures, and hypermodern pressure.",
+  },
+  "vs-kings-gambit": {
+    styleTag: "Principled Counterplay",
+    corePlan: [
+      "Defending against the King's Gambit (1.e4 e5 2.f4) rewards calm accuracy over reckless pawn-grabbing. Following Bobby Fischer's blueprint (2...exf4 3.Nf3 d6) safeguards e5 and prepares ...g5 cleanly without walking into Muzio or Kieseritzky traps.",
+      "Players who prefer immediate counterattack can strike back at once with the Falkbeer Countergambit (2...d5) or the Modern 2...d5 3.exd5 exf4, leaving White's kingside overextended while Black develops effortlessly. Refusing the pawn calmly with 2...Bc5 is another rock-solid choice.",
+    ],
+    whoShouldPlay:
+      "Essential for 1...e5 players who want reliable, concrete antidotes to extinguish White's romantic f4 gambit.",
+  },
+  "vs-reti-opening": {
+    styleTag: "Solid & Anti-Flank",
+    corePlan: [
+      "Meeting the Réti Opening (1.Nf3) requires claiming central squares smoothly without overextending into White's flank traps. Against 1...d5 2.c4, Black can either seize space with 2...d4 and solidify with ...Nc6 and ...e5, or construct an ultra-solid Slav triangle with 2...c6 and ...Bf5.",
+      "Alternatively, Black can capture on c4 and immediately return the pawn via ...c5 for effortless development, or mirror White into Reversed Sicilian and Hedgehog structures where Black controls key central diagonals.",
+    ],
+    whoShouldPlay:
+      "Perfect for practical Black players looking to neutralize tricky 1.Nf3 move orders and achieve comfortable middlegames.",
+  },
+  "grunfeld-defense": {
+    styleTag: "Dynamic & Counterattacking",
+    corePlan: [
+      "The Grünfeld Defense (1.d4 Nf6 2.c4 g6 3.Nc3 d5) invites White to build a massive pawn center only to attack its foundation immediately. After 4.cxd5 Nxd5 5.e4 Nxc3 6.bxc3 Bg7, Black aims the dark-squared bishop straight down the h8-a1 diagonal and strikes White's center with ...c5 and ...Nc6.",
+      "Against quieter setups like the Russian System (Qb3), Fianchetto (g3), or 4.Bf4, Black times ...c5 breaks and queenside ...a6-...b5 counterplay with precision, turning open files and active minor pieces into potent middlegame and endgame pressure.",
+    ],
+    whoShouldPlay:
+      "Tailored for ambitious, dynamic 1...d4 defenders who love asymmetrical structures, open diagonals, and active piece counterplay.",
+  },
+  "petroff-defense": {
+    styleTag: "Symmetric & Sharp",
+    corePlan: [
+      "The Petroff Defense (1.e4 e5 2.Nf3 Nf6) bypasses White's Ruy Lopez and Italian setups cleanly on move two. In the Classical Mainline (3.Nxe5 d6 4.Nf3 Nxe4 5.d4 d5), Black anchors an unbreakable knight in the center, develops smoothly with ...Be7 or ...Bd6, and equalizes effortlessly.",
+      "Against the Modern Attack (3.d4), Black meets 3...Nxe4 cleanly with ...d5 and ...Nd7, while aggressive club players can even mix in the venomous Stafford Gambit (3.Nxe5 Nc6) for rapid open-file attacks against unprepared opponents.",
+    ],
+    whoShouldPlay:
+      "Ideal for disciplined 1...e5 defenders seeking rock-solid theoretical reliability mixed with sharp tactical surprises.",
+  },
+  "vs-grunfeld": {
+    styleTag: "Central Clamp & Space",
+    corePlan: [
+      "Combating the Grünfeld Defense (1.d4 Nf6 2.c4 g6 3.Nc3 d5) centers on proving White's commanding center is an enduring asset rather than a target. In the Modern Exchange (4.cxd5 Nxd5 5.e4 Nxc3 6.bxc3 Bg7), White shores up d4 with Nf3 + Rb1, Be3 + Rc1, or Bc4 + Ne2, or charges down the kingside with h4-h5.",
+      "Sidestepping Exchange theory is equally potent: the Russian System (4.Nf3 Bg7 5.Qb3) pressures d5 immediately, while the Fianchetto (g3 + Bg2), 4.Bf4, and Anti-Grünfeld 3.f3 systems restrict Black's counterplay before it begins.",
+    ],
+    whoShouldPlay:
+      "Built for 1.d4 players who want commanding central pawn fronts and crisp plans against Black's hypermodern counterattacks.",
+  },
+  "vs-petroff": {
+    styleTag: "Initiative & Refutation",
+    corePlan: [
+      "Cracking the notoriously solid Petroff Defense (1.e4 e5 2.Nf3 Nf6) requires concrete pressure before Black simplifies completely. The Modern Attack (3.d4) immediately opens the center for active bishop play against d5, while the Nimzowitsch 5.Nc3 setup castles queenside for an opposite-wing attack.",
+      "In the Classical Mainline, timely c4 strikes undermine Black's d5 anchor, while knowing clean, calm setups like d3 + c3 or h3 completely refutes the Stafford Gambit (3.Nxe5 Nc6) and leaves White up a healthy pawn.",
+    ],
+    whoShouldPlay:
+      "Great for 1.e4 players determined to keep a nagging initiative against Petroff stalwarts and crush dubious sidelines.",
+  },
 };
