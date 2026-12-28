@@ -45,6 +45,7 @@ import {
   readLocalOpeningProgress,
   type OpeningProgressMap,
 } from "@/lib/openingProgress";
+import { getStoredUserStats } from "@/lib/userStats";
 
 export interface ProfileViewProps {
   currentElo?: number;
@@ -187,9 +188,16 @@ export function ProfileView({
         setEditTargetElo(numTarget);
       }
 
-      // Streaks
+      // Streaks (read directly from unified UserStatsCache + legacy keys)
+      const userStats = getStoredUserStats();
       const storedStreak = window.localStorage.getItem("chess_reel_daily_streak");
-      if (storedStreak) setDailyStreak(parseInt(storedStreak, 10) || 0);
+      const legacyStreakNum = storedStreak ? parseInt(storedStreak, 10) : NaN;
+      if (userStats.currentStreak > 0 || !Number.isNaN(legacyStreakNum)) {
+        setDailyStreak(
+          userStats.lastSolvedDate ? userStats.currentStreak : (!Number.isNaN(legacyStreakNum) ? legacyStreakNum : userStats.currentStreak)
+        );
+      }
+      setStreakFreezes(userStats.streakFreezes);
 
       const storedCombo = window.localStorage.getItem("chess_reel_best_combo");
       if (storedCombo) setBestCombo(parseInt(storedCombo, 10) || 0);

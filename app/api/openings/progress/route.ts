@@ -153,6 +153,8 @@ export async function POST(request: NextRequest) {
       openingSlug,
       lineId,
       stage: finalStage,
+      currentStreak: streak?.currentStreak ?? null,
+      longestStreak: streak?.longestStreak ?? null,
       streak,
     });
   } catch (error) {

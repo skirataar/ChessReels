@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
+import { resolveStreakOnSolve } from "@/lib/streakLogic";
 import { isGuestUserId } from "@/lib/guestAccount";
 
 interface UpdateEloBody {
@@ -175,36 +176,17 @@ export async function POST(request: NextRequest) {
       } else {
         const now = new Date();
         const todayStr = now.toISOString().slice(0, 10);
-        // Exclude the current puzzleId so we look at the PREVIOUS session's most recent entry
-        const lastHistory = await prisma.puzzleHistory.findFirst({
-          where: {
-            userId: targetUserId,
-            ...(puzzleId ? { puzzleId: { not: puzzleId } } : {}),
+        const solvedFromUser = resolveStreakOnSolve(
+          {
+            currentStreak: existing?.streak ?? 0,
+            lastSolvedDate: existing?.lastSolvedDate ?? null,
+            streakFreezes: existing?.streakFreezes ?? 0,
+            perfectWeekCounter: existing?.perfectWeekCounter ?? 0,
+            isFrozenState: Boolean(existing?.isFrozenState),
           },
-          orderBy: { solvedAt: "desc" },
-          select: { solvedAt: true },
-        });
-
-        if (!lastHistory) {
-          // First ever puzzle — start streak at 1
-          nextStreak = 1;
-        } else {
-          const lastDateStr = lastHistory.solvedAt.toISOString().slice(0, 10);
-          const d1 = new Date(lastDateStr + "T00:00:00Z");
-          const d2 = new Date(todayStr + "T00:00:00Z");
-          const diffDays = Math.floor((d2.getTime() - d1.getTime()) / (1000 * 60 * 60 * 24));
-
-          if (diffDays === 0) {
-            // Already played today — keep existing streak (at least 1)
-            nextStreak = Math.max(1, existing?.streak ?? 1);
-          } else if (diffDays === 1) {
-            // Played yesterday — extend streak
-            nextStreak = (existing?.streak ?? 0) + 1;
-          } else {
-            // Gap > 1 day — reset streak to 1
-            nextStreak = 1;
-          }
-        }
+          todayStr
+        );
+        nextStreak = solvedFromUser.currentStreak;
       }
 
       const finalElo = typeof body.newElo === "number" ? Math.max(100, body.newElo) : calculated.newElo;

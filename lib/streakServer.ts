@@ -7,7 +7,9 @@ import {
 
 export interface TouchedStreakResult {
   streak: number;
+  currentStreak: number;
   bestStreak: number;
+  longestStreak: number;
   lastSolvedDate: string | null;
   streakFreezes: number;
   perfectWeekCounter: number;
@@ -67,7 +69,9 @@ export async function touchUserDailyStreakInDb(
   if (!hasChanges) {
     return {
       streak: existing.streak,
+      currentStreak: existing.streak,
       bestStreak: nextBestStreak,
+      longestStreak: nextBestStreak,
       lastSolvedDate: existing.lastSolvedDate,
       streakFreezes: existing.streakFreezes,
       perfectWeekCounter: existing.perfectWeekCounter,
@@ -99,7 +103,9 @@ export async function touchUserDailyStreakInDb(
 
   return {
     streak: updated.streak,
+    currentStreak: updated.streak,
     bestStreak: updated.bestStreak,
+    longestStreak: updated.bestStreak,
     lastSolvedDate: updated.lastSolvedDate,
     streakFreezes: updated.streakFreezes,
     perfectWeekCounter: updated.perfectWeekCounter,

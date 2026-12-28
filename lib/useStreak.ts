@@ -330,9 +330,13 @@ export function useStreak() {
       // Only win / correct solves advance or consume freezes for daily streak
       if (result === "win" || result === undefined) {
         nextStreakData = resolveStreakOnSolve(currentStreakData, today);
-        window.localStorage.setItem(STREAK_DATA_KEY, JSON.stringify(nextStreakData));
-        window.localStorage.setItem(DAILY_STREAK_KEY, String(nextStreakData.currentStreak));
-        window.localStorage.setItem(LAST_PLAYED_DATE_KEY, nextStreakData.lastSolvedDate || today);
+        saveUserStatsSync({
+          currentStreak: nextStreakData.currentStreak,
+          lastSolvedDate: nextStreakData.lastSolvedDate,
+          streakFreezes: nextStreakData.streakFreezes,
+          perfectWeekCounter: nextStreakData.perfectWeekCounter,
+          isFrozenState: nextStreakData.isFrozenState,
+        });
       }
 
       // Update solve combo (consecutive correct answers in a row)
