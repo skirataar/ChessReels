@@ -3,7 +3,7 @@
 import React, { useState, useEffect, useRef, useCallback, useMemo } from "react";
 import Link from "next/link";
 import { Chess, type Square } from "chess.js";
-import { Chessboard, defaultArrowOptions } from "react-chessboard";
+import { Chessboard } from "react-chessboard";
 import confetti from "canvas-confetti";
 import { motion, AnimatePresence } from "framer-motion";
 import {
@@ -13,6 +13,7 @@ import {
   CheckCircle2,
   ChevronDown,
   ChevronLeft,
+  ChevronRight,
   Crown,
   Lightbulb,
   Lock,
@@ -28,7 +29,8 @@ import {
   type OpeningProgressMap,
   type OpeningStage,
 } from "@/lib/openingProgress";
-import { useBoardTheme } from "@/lib/boardThemes";
+import { getBoardHintPalette, useBoardTheme } from "@/lib/boardThemes";
+import { BoardHintArrow } from "@/components/BoardHintArrow";
 import { soundManager } from "@/lib/audio";
 import { haptics } from "@/lib/haptics";
 import { isGuestAccount } from "@/lib/guestAccount";
@@ -84,18 +86,31 @@ function getRandomCheckpointPly(moves: string[], side: "w" | "b"): number {
   return candidates[Math.floor(Math.random() * candidates.length)];
 }
 
-function buildStagePosition(
+/**
+ * Builds FEN and last-move square history from ply 0 up to `uptoPly` (inclusive).
+ * Length of `fens` and `squares` is `uptoPly + 1`.
+ */
+function buildLineHistoryUpTo(
   moves: string[],
-  startPly: number
-): { game: Chess; lastMove: { from: string; to: string } | null } {
+  uptoPly: number
+): {
+  game: Chess;
+  fens: string[];
+  squares: Array<{ from: string; to: string } | null>;
+} {
   const game = new Chess();
-  let lastMove: { from: string; to: string } | null = null;
-  for (let i = 0; i < startPly && i < moves.length; i++) {
+  const fens: string[] = [game.fen()];
+  const squares: Array<{ from: string; to: string } | null> = [null];
+  const limit = Math.max(0, Math.min(uptoPly, moves.length));
+
+  for (let i = 0; i < limit; i++) {
     const res = game.move(moves[i]);
     if (!res) break;
-    lastMove = { from: res.from, to: res.to };
+    fens.push(game.fen());
+    squares.push({ from: res.from, to: res.to });
   }
-  return { game, lastMove };
+
+  return { game, fens, squares };
 }
 
 function StageDots({ stage }: { stage: OpeningStage }) {
@@ -116,12 +131,18 @@ function StageDots({ stage }: { stage: OpeningStage }) {
   );
 }
 
-type LineCompletionState = "none" | "advanced" | "mastered" | "mistakes" | "drill-done";
+type LineCompletionState = "none" | "advanced" | "mastered" | "drill-done";
+type StepStatus = "upcoming" | "correct" | "missed";
+type DrillPhase = "normal" | "reviewing-mistakes";
 
 export function OpeningTrainer({ opening }: { opening: Opening }) {
   const [boardTheme] = useBoardTheme();
-  const [hasMounted, setHasMounted] = useState(false);
+  const hintPalette = useMemo(
+    () => getBoardHintPalette(boardTheme.id),
+    [boardTheme.id]
+  );
 
+  const [hasMounted, setHasMounted] = useState(false);
   const [account, setAccount] = useState<{ id?: string; plan?: string; isPro?: boolean } | null>(null);
   const [isPaywallOpen, setIsPaywallOpen] = useState(false);
   const [isLineMenuOpen, setIsLineMenuOpen] = useState(false);
@@ -140,28 +161,40 @@ export function OpeningTrainer({ opening }: { opening: Opening }) {
   const [isPatternDrillStart, setIsPatternDrillStart] = useState(false);
   const [startPly, setStartPly] = useState(0);
 
-  // Drill state
+  // Step circles & targeted mistake review state
+  const [drillPhase, setDrillPhase] = useState<DrillPhase>("normal");
+  const [stepStatuses, setStepStatuses] = useState<Record<number, StepStatus>>({});
+  const [missedPlies, setMissedPlies] = useState<number[]>([]);
+  const [reviewQueue, setReviewQueue] = useState<number[]>([]);
+
+  // Board & history state
   const gameRef = useRef<Chess>(new Chess());
   const opponentTimerRef = useRef<number | null>(null);
+  const setupAnimTimerRef = useRef<number | null>(null);
   const wrongFlashTimerRef = useRef<number | null>(null);
   const shakeTimerRef = useRef<number | null>(null);
   const autoNextTimerRef = useRef<number | null>(null);
+  const reviewJumpTimerRef = useRef<number | null>(null);
   const recallQueueRef = useRef<number[]>([]);
   const lastInitKeyRef = useRef<string>("");
   const didAutoEnterRecallRef = useRef<boolean>(false);
 
-  const [fen, setFen] = useState<string>(() => new Chess().fen());
+  const [fenHistory, setFenHistory] = useState<string[]>(() => [new Chess().fen()]);
+  const [moveSquaresHistory, setMoveSquaresHistory] = useState<
+    Array<{ from: string; to: string } | null>
+  >([null]);
   const [moveIndex, setMoveIndex] = useState<number>(0);
+  const [viewPly, setViewPly] = useState<number>(0);
+  const [pendingSetupToPly, setPendingSetupToPly] = useState<number | null>(null);
+
   const [runNonce, setRunNonce] = useState<number>(0);
-  const [hadMistake, setHadMistake] = useState<boolean>(false);
-  const [consecutiveMisses, setConsecutiveMisses] = useState<number>(0);
+  const [manualHint, setManualHint] = useState<boolean>(false);
   const [completionState, setCompletionState] = useState<LineCompletionState>("none");
   const [lastNote, setLastNote] = useState<{ san: string; note: string } | null>(null);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
   const [isWrongFlash, setIsWrongFlash] = useState<boolean>(false);
   const [wrongSquare, setWrongSquare] = useState<string | null>(null);
   const [isShaking, setIsShaking] = useState<boolean>(false);
-  const [lastMoveSquares, setLastMoveSquares] = useState<{ from: string; to: string } | null>(null);
   const [selectedSquare, setSelectedSquare] = useState<Square | null>(null);
   const [legalTargets, setLegalTargets] = useState<string[]>([]);
 
@@ -186,21 +219,19 @@ export function OpeningTrainer({ opening }: { opening: Opening }) {
   }, []);
 
   const clearTimers = useCallback(() => {
-    if (opponentTimerRef.current !== null) {
-      window.clearTimeout(opponentTimerRef.current);
-      opponentTimerRef.current = null;
-    }
-    if (wrongFlashTimerRef.current !== null) {
-      window.clearTimeout(wrongFlashTimerRef.current);
-      wrongFlashTimerRef.current = null;
-    }
-    if (shakeTimerRef.current !== null) {
-      window.clearTimeout(shakeTimerRef.current);
-      shakeTimerRef.current = null;
-    }
-    if (autoNextTimerRef.current !== null) {
-      window.clearTimeout(autoNextTimerRef.current);
-      autoNextTimerRef.current = null;
+    const timers = [
+      opponentTimerRef,
+      setupAnimTimerRef,
+      wrongFlashTimerRef,
+      shakeTimerRef,
+      autoNextTimerRef,
+      reviewJumpTimerRef,
+    ];
+    for (const ref of timers) {
+      if (ref.current !== null) {
+        window.clearTimeout(ref.current);
+        ref.current = null;
+      }
     }
   }, []);
 
@@ -217,38 +248,97 @@ export function OpeningTrainer({ opening }: { opening: Opening }) {
     [opening.lines.length]
   );
 
-  const startLineRun = useCallback(
-    (lineMoves: string[], runStage: OpeningStage) => {
-      clearTimers();
-      const useMidLine = runStage === 2 || runStage === 3;
-      const checkpoint = useMidLine
-        ? getRandomCheckpointPly(lineMoves, opening.side)
-        : 0;
+  /**
+   * Positions the board at `targetUserPly` — if `targetUserPly > 0`, loads `targetUserPly - 1`
+   * first and animates the opponent's preceding move after 350ms so the user sees it move.
+   */
+  const jumpBoardToPlayerPly = useCallback(
+    (lineMoves: string[], targetUserPly: number, onReadyNote?: string) => {
+      if (setupAnimTimerRef.current !== null) {
+        window.clearTimeout(setupAnimTimerRef.current);
+        setupAnimTimerRef.current = null;
+      }
 
-      const { game, lastMove } = buildStagePosition(lineMoves, checkpoint);
+      const prePly = targetUserPly > 0 ? targetUserPly - 1 : 0;
+      const { game, fens, squares } = buildLineHistoryUpTo(lineMoves, prePly);
       gameRef.current = game;
-      setActiveRunStage(runStage);
-      setStartPly(checkpoint);
-      setIsPatternDrillStart(useMidLine);
-      setFen(game.fen());
-      setMoveIndex(checkpoint);
-      setRunNonce((n) => n + 1);
-      setHadMistake(false);
-      setConsecutiveMisses(0);
-      setCompletionState("none");
-      setLastNote(null);
-      setStatusMessage(null);
-      setIsWrongFlash(false);
-      setWrongSquare(null);
-      setIsShaking(false);
-      setLastMoveSquares(lastMove);
+      setFenHistory(fens);
+      setMoveSquaresHistory(squares);
+      setMoveIndex(prePly);
+      setViewPly(prePly);
       setSelectedSquare(null);
       setLegalTargets([]);
+      setManualHint(false);
+      setIsWrongFlash(false);
+      setWrongSquare(null);
+      if (onReadyNote) setStatusMessage(onReadyNote);
+
+      if (targetUserPly > 0 && prePly < lineMoves.length) {
+        setPendingSetupToPly(targetUserPly);
+        setupAnimTimerRef.current = window.setTimeout(() => {
+          setupAnimTimerRef.current = null;
+          const activeGame = gameRef.current;
+          try {
+            const res = activeGame.move(lineMoves[prePly]);
+            if (!res) {
+              setPendingSetupToPly(null);
+              return;
+            }
+            const nextFen = activeGame.fen();
+            const sq = { from: res.from, to: res.to };
+            setFenHistory((prev) => [...prev, nextFen]);
+            setMoveSquaresHistory((prev) => [...prev, sq]);
+            setMoveIndex(targetUserPly);
+            setViewPly(targetUserPly);
+            setPendingSetupToPly(null);
+            soundManager.playSoundForMove(res, activeGame, true, false);
+          } catch {
+            setPendingSetupToPly(null);
+          }
+        }, 350);
+      } else {
+        setPendingSetupToPly(null);
+      }
     },
-    [clearTimers, opening.side]
+    []
   );
 
-  // Hydrate account & progress map (set progressLoaded only after local + remote sync resolves)
+  const startLineRun = useCallback(
+    (
+      lineMoves: string[],
+      runStage: OpeningStage,
+      options?: { fixedStartPly?: number; statusBanner?: string }
+    ) => {
+      clearTimers();
+      const useMidLine = runStage === 2 || runStage === 3;
+      const firstUserPly =
+        options?.fixedStartPly !== undefined
+          ? options.fixedStartPly
+          : useMidLine
+          ? getRandomCheckpointPly(lineMoves, opening.side)
+          : opening.side === "b"
+          ? 1
+          : 0;
+
+      setActiveRunStage(runStage);
+      setStartPly(firstUserPly);
+      setIsPatternDrillStart(useMidLine);
+      setDrillPhase("normal");
+      setStepStatuses({});
+      setMissedPlies([]);
+      setReviewQueue([]);
+      setRunNonce((n) => n + 1);
+      setCompletionState("none");
+      setLastNote(null);
+      setStatusMessage(options?.statusBanner ?? null);
+      setIsShaking(false);
+
+      jumpBoardToPlayerPly(lineMoves, firstUserPly, options?.statusBanner);
+    },
+    [clearTimers, opening.side, jumpBoardToPlayerPly]
+  );
+
+  // Hydrate account & progress map
   useEffect(() => {
     let cancelled = false;
     setHasMounted(true);
@@ -302,7 +392,7 @@ export function OpeningTrainer({ opening }: { opening: Opening }) {
     [opening.lines, opening.slug, popNextFromRecallQueue, startLineRun]
   );
 
-  // Initialize board AFTER progressLoaded hydrates: auto-enter Mastery Recall if all lines are stage 3
+  // Initialize board AFTER progressLoaded hydrates
   useEffect(() => {
     if (!hasMounted || !progressLoaded) return;
     if (!didAutoEnterRecallRef.current) {
@@ -362,11 +452,23 @@ export function OpeningTrainer({ opening }: { opening: Opening }) {
     ? getLineStage(progressMap, opening.slug, activeLine.id)
     : 0;
 
-  // Handle line completion based on active 3-stage mode
-  const completeLine = useCallback(
-    (madeMistake: boolean) => {
+  // User plies for step circles (one circle per user move in the run)
+  const userPlies = useMemo(() => {
+    const targetTurn = opening.side === "w" ? 0 : 1;
+    const list: number[] = [];
+    for (let p = startPly; p < activeLine.moves.length; p++) {
+      if (p % 2 === targetTurn) {
+        list.push(p);
+      }
+    }
+    return list;
+  }, [activeLine.moves.length, opening.side, startPly]);
+
+  // Handle completing a normal line run
+  const handleNormalLineFinished = useCallback(
+    (finalMissedPlies: number[]) => {
+      // Stage 0 (Learn Mode) always advances to Stage 1
       if (activeRunStage === 0) {
-        // Stage 0 (Learn Mode) always advances to Stage 1
         setCompletionState("advanced");
         soundManager.playSuccess();
         haptics.trigger("solve");
@@ -374,12 +476,33 @@ export function OpeningTrainer({ opening }: { opening: Opening }) {
         return;
       }
 
-      if (activeRunStage === 1) {
-        if (madeMistake) {
-          setCompletionState("mistakes");
-          soundManager.play("move-opponent");
-          return;
+      // If mistakes/hints occurred in Stage 1, 2, or 3 -> enter Targeted Mistake Redo!
+      if (finalMissedPlies.length > 0) {
+        const sortedQueue = [...finalMissedPlies].sort((a, b) => a - b);
+        if (isRandomRecall) {
+          setRecallStreak(0);
         }
+        setDrillPhase("reviewing-mistakes");
+        setReviewQueue(sortedQueue);
+        setStatusMessage("Reviewing missed steps");
+        if (reviewJumpTimerRef.current !== null) {
+          window.clearTimeout(reviewJumpTimerRef.current);
+        }
+        reviewJumpTimerRef.current = window.setTimeout(() => {
+          reviewJumpTimerRef.current = null;
+          const firstMissed = sortedQueue[0];
+          const stepIdx = userPlies.indexOf(firstMissed) + 1;
+          jumpBoardToPlayerPly(
+            activeLine.moves,
+            firstMissed,
+            stepIdx > 0 ? `Reviewing Step ${stepIdx}` : "Reviewing missed steps"
+          );
+        }, 420);
+        return;
+      }
+
+      // Clean completion (0 mistakes)!
+      if (activeRunStage === 1) {
         setCompletionState("advanced");
         soundManager.playSuccess();
         haptics.trigger("solve");
@@ -388,11 +511,6 @@ export function OpeningTrainer({ opening }: { opening: Opening }) {
       }
 
       if (activeRunStage === 2) {
-        if (madeMistake) {
-          setCompletionState("mistakes");
-          soundManager.play("move-opponent");
-          return;
-        }
         setCompletionState("mastered");
         soundManager.playSuccess();
         haptics.trigger("solve");
@@ -408,14 +526,8 @@ export function OpeningTrainer({ opening }: { opening: Opening }) {
         return;
       }
 
-      // Stage 3 replay / Mastery Recall drill
+      // Stage 3 / Mastery Recall clean completion
       if (isRandomRecall) {
-        if (madeMistake) {
-          setRecallStreak(0);
-          setCompletionState("mistakes");
-          soundManager.play("move-opponent");
-          return;
-        }
         setRecallStreak((s) => s + 1);
         setCompletionState("drill-done");
         soundManager.playSuccess();
@@ -427,21 +539,28 @@ export function OpeningTrainer({ opening }: { opening: Opening }) {
         return;
       }
 
-      if (madeMistake) {
-        setCompletionState("mistakes");
-        soundManager.play("move-opponent");
-        return;
-      }
       setCompletionState("drill-done");
       soundManager.playSuccess();
       haptics.trigger("solve");
     },
-    [activeRunStage, activeLine.id, opening.slug, isRandomRecall, launchNextRandomRecall, selectedLineIndex]
+    [
+      activeRunStage,
+      activeLine.id,
+      activeLine.moves,
+      opening.slug,
+      isRandomRecall,
+      launchNextRandomRecall,
+      selectedLineIndex,
+      userPlies,
+      jumpBoardToPlayerPly,
+    ]
   );
 
-  // Opponent auto-play after 300ms whenever it's opponent's turn
+  // Opponent auto-play after 350ms during normal run whenever it's opponent's turn
   useEffect(() => {
     if (!hasMounted || !isUnlocked) return;
+    if (pendingSetupToPly !== null) return;
+    if (drillPhase !== "normal") return;
     if (completionState !== "none") return;
     if (moveIndex >= activeLine.moves.length) return;
 
@@ -450,26 +569,31 @@ export function OpeningTrainer({ opening }: { opening: Opening }) {
 
     const expectedSan = activeLine.moves[moveIndex];
     opponentTimerRef.current = window.setTimeout(() => {
+      opponentTimerRef.current = null;
       const game = gameRef.current;
       if (game.turn() === opening.side) return;
 
       try {
         const res = game.move(expectedSan);
         if (!res) return;
-        setFen(game.fen());
-        setLastMoveSquares({ from: res.from, to: res.to });
+        const nextFen = game.fen();
+        const sq = { from: res.from, to: res.to };
+        const nextIndex = moveIndex + 1;
+
+        setFenHistory((prev) => [...prev.slice(0, moveIndex + 1), nextFen]);
+        setMoveSquaresHistory((prev) => [...prev.slice(0, moveIndex + 1), sq]);
         setSelectedSquare(null);
         setLegalTargets([]);
+        setManualHint(false);
+        setMoveIndex(nextIndex);
+        setViewPly(nextIndex);
         soundManager.playSoundForMove(res, game, true, false);
 
-        const nextIndex = moveIndex + 1;
-        setMoveIndex(nextIndex);
-
         if (nextIndex >= activeLine.moves.length) {
-          completeLine(hadMistake);
+          handleNormalLineFinished(missedPlies);
         }
       } catch {}
-    }, 300);
+    }, 350);
 
     return () => {
       if (opponentTimerRef.current !== null) {
@@ -480,43 +604,101 @@ export function OpeningTrainer({ opening }: { opening: Opening }) {
   }, [
     hasMounted,
     isUnlocked,
+    pendingSetupToPly,
+    drillPhase,
     moveIndex,
     runNonce,
     activeLine,
     opening.side,
     completionState,
-    hadMistake,
-    completeLine,
+    missedPlies,
+    handleNormalLineFinished,
   ]);
 
-  // Derived read-only Chess view from FEN so render stays pure
+  const activeFen = fenHistory[viewPly] ?? fenHistory[fenHistory.length - 1];
+  const lastMoveSquares =
+    moveSquaresHistory[viewPly] ?? moveSquaresHistory[moveSquaresHistory.length - 1] ?? null;
+
+  const isReviewingHistory = viewPly < moveIndex;
+
+  // Derived read-only Chess view from displayed FEN
   const boardView = useMemo(() => {
     try {
-      return new Chess(fen);
+      return new Chess(activeFen);
     } catch {
       return new Chess();
     }
-  }, [fen]);
+  }, [activeFen]);
 
   const isPlayerTurn =
     completionState === "none" &&
+    pendingSetupToPly === null &&
+    !isReviewingHistory &&
     moveIndex < activeLine.moves.length &&
     boardView.turn() === opening.side;
 
-  // Stage 0 (Learn Mode) shows guided hint upfront; Stages 1-3 show hint only after 2 consecutive misses
-  const shouldShowGuidedHint = activeRunStage === 0 && isPlayerTurn;
-  const shouldShowMistakeHint = consecutiveMisses >= 2 && isPlayerTurn;
+  // Hint arrow & square highlight: upfront in Stage 0 (Learn), on-demand / on-mistake otherwise
+  const shouldShowHint =
+    isPlayerTurn && (activeRunStage === 0 || manualHint);
 
   const activeHintCoords = useMemo(() => {
-    if (!shouldShowGuidedHint && !shouldShowMistakeHint) return null;
+    if (!shouldShowHint) return null;
     if (moveIndex >= activeLine.moves.length) return null;
-    return resolveExpectedMoveCoords(fen, activeLine.moves[moveIndex]);
-  }, [shouldShowGuidedHint, shouldShowMistakeHint, moveIndex, activeLine.moves, fen]);
+    return resolveExpectedMoveCoords(activeFen, activeLine.moves[moveIndex]);
+  }, [shouldShowHint, moveIndex, activeLine.moves, activeFen]);
+
+  // Trigger Hint on demand via Action Bar Lightbulb button
+  const handleToggleHint = useCallback(() => {
+    if (!isPlayerTurn || moveIndex >= activeLine.moves.length) return;
+    haptics.trigger("button");
+
+    const nextShow = !manualHint;
+    setManualHint(nextShow);
+
+    if (nextShow) {
+      const expected = activeLine.moves[moveIndex];
+      setStatusMessage(`Play ${expected}`);
+      // In Recall / Pattern Drill / Mastery Recall, requesting a hint marks the step red for targeted review
+      if (activeRunStage >= 1 && drillPhase === "normal") {
+        setStepStatuses((prev) => ({ ...prev, [moveIndex]: "missed" }));
+        setMissedPlies((prev) =>
+          prev.includes(moveIndex) ? prev : [...prev, moveIndex]
+        );
+      }
+    }
+  }, [
+    isPlayerTurn,
+    moveIndex,
+    activeLine.moves,
+    manualHint,
+    activeRunStage,
+    drillPhase,
+  ]);
+
+  // History navigation controls
+  const canStepBack = viewPly > 0 && pendingSetupToPly === null;
+  const canStepForward = viewPly < moveIndex && pendingSetupToPly === null;
+
+  const handleStepBack = useCallback(() => {
+    if (!canStepBack) return;
+    haptics.trigger("button");
+    setSelectedSquare(null);
+    setLegalTargets([]);
+    setViewPly((v) => Math.max(0, v - 1));
+  }, [canStepBack]);
+
+  const handleStepForward = useCallback(() => {
+    if (!canStepForward) return;
+    haptics.trigger("button");
+    setSelectedSquare(null);
+    setLegalTargets([]);
+    setViewPly((v) => Math.min(moveIndex, v + 1));
+  }, [canStepForward, moveIndex]);
 
   // Validate and attempt player move
   const attemptUserMove = useCallback(
     (sourceSquare: Square, targetSquare: Square): boolean => {
-      if (!isUnlocked || completionState !== "none") return false;
+      if (!isUnlocked || !isPlayerTurn) return false;
       if (moveIndex >= activeLine.moves.length) return false;
 
       const game = gameRef.current;
@@ -544,19 +726,25 @@ export function OpeningTrainer({ opening }: { opening: Opening }) {
       }
       if (!played) return false;
 
+      // Wrong move handling
       if (normalizeSan(played.san) !== normalizeSan(expectedSan)) {
         soundManager.playIllegal();
         haptics.trigger("blunder");
-        setHadMistake(true);
-        setConsecutiveMisses((prev) => {
-          const next = prev + 1;
-          setStatusMessage(
-            next >= 2
-              ? `Hint: play ${expectedSan}`
-              : "Not the repertoire move — try again."
+
+        if (drillPhase === "normal" && activeRunStage >= 1) {
+          setStepStatuses((prev) => ({ ...prev, [moveIndex]: "missed" }));
+          setMissedPlies((prev) =>
+            prev.includes(moveIndex) ? prev : [...prev, moveIndex]
           );
-          return next;
-        });
+          setManualHint(true);
+          setStatusMessage(`Play ${expectedSan}`);
+        } else if (drillPhase === "reviewing-mistakes") {
+          setManualHint(true);
+          setStatusMessage(`Play ${expectedSan}`);
+        } else {
+          setStatusMessage(`Play ${expectedSan}`);
+        }
+
         setIsWrongFlash(true);
         setWrongSquare(targetSquare);
         setIsShaking(true);
@@ -577,15 +765,20 @@ export function OpeningTrainer({ opening }: { opening: Opening }) {
         return false;
       }
 
+      // Correct move!
       const applied = game.move({ from: sourceSquare, to: targetSquare, promotion });
       if (!applied) return false;
 
       const note = activeLine.notes?.[moveIndex];
       setLastNote(note ? { san: applied.san, note } : null);
 
-      setFen(game.fen());
-      setLastMoveSquares({ from: applied.from, to: applied.to });
-      setConsecutiveMisses(0);
+      const nextFen = game.fen();
+      const sq = { from: applied.from, to: applied.to };
+      const nextIndex = moveIndex + 1;
+
+      setFenHistory((prev) => [...prev.slice(0, moveIndex + 1), nextFen]);
+      setMoveSquaresHistory((prev) => [...prev.slice(0, moveIndex + 1), sq]);
+      setManualHint(false);
       setStatusMessage(null);
       setIsPatternDrillStart(false);
       setIsWrongFlash(false);
@@ -593,25 +786,93 @@ export function OpeningTrainer({ opening }: { opening: Opening }) {
       setSelectedSquare(null);
       setLegalTargets([]);
 
-      const nextIndex = moveIndex + 1;
+      // Handle Targeted Mistake Redo progression
+      if (drillPhase === "reviewing-mistakes") {
+        soundManager.playSoundForMove(applied, game, false, false);
+        haptics.trigger(applied.captured ? "capture" : "move");
+
+        setStepStatuses((prev) => ({ ...prev, [moveIndex]: "correct" }));
+        setMoveIndex(nextIndex);
+        setViewPly(nextIndex);
+
+        const remainingQueue = reviewQueue.slice(1);
+        setReviewQueue(remainingQueue);
+
+        if (reviewJumpTimerRef.current !== null) {
+          window.clearTimeout(reviewJumpTimerRef.current);
+        }
+
+        if (remainingQueue.length > 0) {
+          const nextMissed = remainingQueue[0];
+          const nextStepNum = userPlies.indexOf(nextMissed) + 1;
+          reviewJumpTimerRef.current = window.setTimeout(() => {
+            reviewJumpTimerRef.current = null;
+            jumpBoardToPlayerPly(
+              activeLine.moves,
+              nextMissed,
+              nextStepNum > 0
+                ? `Reviewing Step ${nextStepNum}`
+                : "Reviewing missed steps"
+            );
+          }, 420);
+        } else {
+          // All missed steps cleared -> restart cleanly from Step 1 (with fresh circles)!
+          reviewJumpTimerRef.current = window.setTimeout(() => {
+            reviewJumpTimerRef.current = null;
+            startLineRun(activeLine.moves, activeRunStage, {
+              fixedStartPly: startPly,
+              statusBanner: "Missed steps cleared — clean pass",
+            });
+          }, 480);
+        }
+        return true;
+      }
+
+      // Normal run progression
+      const wasPreviouslyMissed = missedPlies.includes(moveIndex);
+      if (!wasPreviouslyMissed) {
+        setStepStatuses((prev) => ({ ...prev, [moveIndex]: "correct" }));
+      }
+
       const isLastPly = nextIndex >= activeLine.moves.length;
-      soundManager.playSoundForMove(applied, game, false, isLastPly && (!hadMistake || activeRunStage === 0));
+      soundManager.playSoundForMove(
+        applied,
+        game,
+        false,
+        isLastPly && (missedPlies.length === 0 || activeRunStage === 0)
+      );
       haptics.trigger(applied.captured ? "capture" : "move");
 
       setMoveIndex(nextIndex);
+      setViewPly(nextIndex);
 
       if (isLastPly) {
-        completeLine(hadMistake);
+        handleNormalLineFinished(missedPlies);
       }
 
       return true;
     },
-    [isUnlocked, completionState, moveIndex, activeLine, opening.side, hadMistake, activeRunStage, completeLine]
+    [
+      isUnlocked,
+      isPlayerTurn,
+      moveIndex,
+      activeLine,
+      opening.side,
+      drillPhase,
+      activeRunStage,
+      reviewQueue,
+      userPlies,
+      jumpBoardToPlayerPly,
+      startLineRun,
+      startPly,
+      missedPlies,
+      handleNormalLineFinished,
+    ]
   );
 
   const handleSquareClick = useCallback(
     (square: Square) => {
-      if (!isUnlocked || completionState !== "none") return;
+      if (!isUnlocked || !isPlayerTurn) return;
       const game = gameRef.current;
       if (game.turn() !== opening.side) return;
 
@@ -636,7 +897,7 @@ export function OpeningTrainer({ opening }: { opening: Opening }) {
         setLegalTargets([]);
       }
     },
-    [isUnlocked, completionState, opening.side, selectedSquare, legalTargets, attemptUserMove]
+    [isUnlocked, isPlayerTurn, opening.side, selectedSquare, legalTargets, attemptUserMove]
   );
 
   const customSquareStyles = useMemo(() => {
@@ -649,12 +910,12 @@ export function OpeningTrainer({ opening }: { opening: Opening }) {
 
     if (activeHintCoords) {
       styles[activeHintCoords.from] = {
-        backgroundColor: "rgba(194, 155, 120, 0.45)",
-        boxShadow: "inset 0 0 0 3px rgba(194, 155, 120, 0.95)",
+        backgroundColor: hintPalette.highlightBg,
+        boxShadow: `inset 0 0 0 3px ${hintPalette.highlightRing}`,
       };
       styles[activeHintCoords.to] = {
-        backgroundColor: "rgba(194, 155, 120, 0.32)",
-        boxShadow: "inset 0 0 0 3px rgba(194, 155, 120, 0.88)",
+        backgroundColor: hintPalette.highlightBg,
+        boxShadow: `inset 0 0 0 3px ${hintPalette.highlightRing}`,
       };
     }
 
@@ -683,23 +944,21 @@ export function OpeningTrainer({ opening }: { opening: Opening }) {
     }
 
     return styles;
-  }, [lastMoveSquares, activeHintCoords, selectedSquare, legalTargets, isWrongFlash, wrongSquare, boardView]);
-
-  const hintArrows = useMemo(() => {
-    if (!activeHintCoords) return [];
-    return [
-      {
-        startSquare: activeHintCoords.from,
-        endSquare: activeHintCoords.to,
-        color: "#c29b78",
-      },
-    ];
-  }, [activeHintCoords]);
+  }, [
+    lastMoveSquares,
+    activeHintCoords,
+    hintPalette,
+    selectedSquare,
+    legalTargets,
+    isWrongFlash,
+    wrongSquare,
+    boardView,
+  ]);
 
   const nextLineIndex =
     selectedLineIndex + 1 < opening.lines.length ? selectedLineIndex + 1 : null;
 
-  // Loading state during mount & progress hydration to avoid flashes / stale mode checks
+  // Loading state during mount & progress hydration
   if (!hasMounted || !progressLoaded) {
     return (
       <div className="min-h-screen w-full bg-[#0a0908] flex items-center justify-center pb-28">
@@ -770,18 +1029,15 @@ export function OpeningTrainer({ opening }: { opening: Opening }) {
     );
   }
 
-  // Stage label for the minimalist top bar
-  const stageBadge = isRandomRecall
-    ? { counter: "3/3", label: "Mastery Recall" }
-    : activeRunStage === 0
-    ? { counter: "Stage 1/3", label: "Learn" }
-    : activeRunStage === 1
-    ? { counter: "Stage 2/3", label: "Recall" }
-    : activeRunStage === 2
-    ? { counter: "Stage 3/3", label: "Pattern Drill" }
-    : { counter: "3/3", label: "Pattern Drill" };
+  const stageBadge =
+    activeRunStage === 0
+      ? { counter: "Stage 1/3", label: "Learn" }
+      : activeRunStage === 1
+      ? { counter: "Stage 2/3", label: "Recall" }
+      : activeRunStage === 2
+      ? { counter: "Stage 3/3", label: "Pattern Drill" }
+      : { counter: "3/3", label: "Pattern Drill" };
 
-  // Single unobtrusive 1-line strip content
   const learnPrompt = (() => {
     if (!isPlayerTurn || moveIndex >= activeLine.moves.length) return null;
     const expected = activeLine.moves[moveIndex];
@@ -789,20 +1045,23 @@ export function OpeningTrainer({ opening }: { opening: Opening }) {
     return note || `Play ${expected}`;
   })();
 
-  const stripText =
-    completionState === "none" && statusMessage
-      ? statusMessage
-      : activeRunStage === 0 && isPlayerTurn && learnPrompt
-      ? learnPrompt
-      : lastNote
-      ? `${lastNote.san}: ${lastNote.note}`
-      : isPatternDrillStart && isPlayerTurn
-      ? "Pattern Drill — continue from here"
-      : isPlayerTurn
-      ? `Your move as ${opening.side === "w" ? "White" : "Black"}`
-      : completionState === "none"
-      ? "Opponent replying..."
-      : null;
+  const actionStatusText = isReviewingHistory
+    ? `Reviewing move ${Math.ceil(viewPly / 2)} of ${Math.ceil(activeLine.moves.length / 2)}`
+    : completionState === "none" && statusMessage
+    ? statusMessage
+    : activeRunStage === 0 && isPlayerTurn && learnPrompt
+    ? learnPrompt
+    : lastNote
+    ? `${lastNote.san}: ${lastNote.note}`
+    : isPatternDrillStart && isPlayerTurn
+    ? "Pattern Drill — continue from here"
+    : drillPhase === "reviewing-mistakes"
+    ? "Reviewing missed steps"
+    : isPlayerTurn
+    ? "Your turn"
+    : completionState === "none"
+    ? "Opponent moving..."
+    : "Line complete";
 
   const remainingPlies = Math.max(0, activeLine.moves.length - moveIndex);
   const donePlies = Math.max(0, moveIndex - startPly);
@@ -993,13 +1252,13 @@ export function OpeningTrainer({ opening }: { opening: Opening }) {
           <div
             style={{ width: `${runPct}%` }}
             className={`h-full rounded-full transition-all duration-200 ${
-              hadMistake && activeRunStage > 0 ? "bg-amber-400" : "bg-[#c29b78]"
+              missedPlies.length > 0 && activeRunStage > 0 ? "bg-rose-400" : "bg-[#c29b78]"
             }`}
           />
         </div>
 
         {/* Pattern Drill Checkpoint Pill */}
-        {isPatternDrillStart && completionState === "none" && (
+        {isPatternDrillStart && completionState === "none" && drillPhase === "normal" && (
           <div className="mb-2.5 inline-flex items-center gap-2 px-2.5 py-1 rounded-full bg-[#c29b78]/10 border border-[#c29b78]/25 text-[11px] font-medium text-[#e6c9a8]">
             <span>Pattern Drill</span>
             <span aria-hidden="true" className="w-1 h-1 rounded-full bg-[#c29b78]" />
@@ -1020,7 +1279,7 @@ export function OpeningTrainer({ opening }: { opening: Opening }) {
           <Chessboard
             options={{
               id: `opening-trainer-${opening.slug}-${activeLine.id}-${activeRunStage}-${runNonce}`,
-              position: fen,
+              position: activeFen,
               boardOrientation,
               allowDragging: isPlayerTurn,
               dragActivationDistance: 5,
@@ -1053,49 +1312,139 @@ export function OpeningTrainer({ opening }: { opening: Opening }) {
               dropSquareStyle: {
                 boxShadow: "inset 0 0 1px 3px rgba(194, 155, 120, 0.9)",
               },
-              arrows: hintArrows,
-              arrowOptions: {
-                ...defaultArrowOptions,
-                color: "#c29b78",
-              },
+              arrows: [],
             }}
           />
+
+          {activeHintCoords && (
+            <BoardHintArrow
+              from={activeHintCoords.from}
+              to={activeHintCoords.to}
+              boardOrientation={boardOrientation}
+              color={hintPalette.arrowColor}
+            />
+          )}
         </div>
 
-        {/* Single Unobtrusive Coaching / Status Line + Minimal Reset */}
-        {completionState === "none" && (
-          <div className="mt-3.5 flex items-start justify-between gap-3 px-0.5">
-            <div className="flex items-start gap-2 min-w-0">
-              {(shouldShowGuidedHint || shouldShowMistakeHint) && (
-                <Lightbulb className="w-3.5 h-3.5 text-[#c29b78] shrink-0 mt-0.5" />
-              )}
-              {statusMessage && !shouldShowMistakeHint && !shouldShowGuidedHint && (
-                <AlertCircle className="w-3.5 h-3.5 text-rose-400 shrink-0 mt-0.5" />
-              )}
-              <p
-                className={`text-sm leading-snug ${
-                  statusMessage && !shouldShowMistakeHint
-                    ? "text-rose-300"
-                    : "text-neutral-300"
-                }`}
-              >
-                {stripText}
-              </p>
-            </div>
+        {/* Action Bar (Status/Coaching on Left + Hint / Back / Forward / Reset on Right) */}
+        <div className="mt-3 flex items-center justify-between gap-2 px-1 py-1.5 rounded-xl bg-[#11100e]/75 border border-white/[0.08]">
+          <div className="flex items-center gap-2 min-w-0 pl-2">
+            {drillPhase === "reviewing-mistakes" ? (
+              <AlertCircle className="w-3.5 h-3.5 text-[#c29b78] shrink-0" />
+            ) : isWrongFlash ? (
+              <AlertCircle className="w-3.5 h-3.5 text-rose-400 shrink-0" />
+            ) : shouldShowHint ? (
+              <Lightbulb className="w-3.5 h-3.5 text-[#c29b78] shrink-0" />
+            ) : null}
+            <p
+              className={`text-xs sm:text-sm leading-snug truncate ${
+                isReviewingHistory
+                  ? "text-zinc-400"
+                  : isWrongFlash
+                  ? "text-rose-300"
+                  : drillPhase === "reviewing-mistakes"
+                  ? "text-[#e6c9a8]"
+                  : "text-neutral-300"
+              }`}
+            >
+              {actionStatusText}
+            </p>
+          </div>
+
+          <div className="flex items-center gap-0.5 shrink-0">
+            <button
+              type="button"
+              onClick={handleToggleHint}
+              disabled={!isPlayerTurn || completionState !== "none"}
+              aria-label="Hint"
+              title="Show hint"
+              className={`w-10 h-10 rounded-lg inline-flex items-center justify-center transition-colors cursor-pointer disabled:opacity-30 disabled:cursor-default ${
+                shouldShowHint
+                  ? "text-[#c29b78] bg-[#c29b78]/12"
+                  : "text-zinc-400 hover:text-[#c29b78] hover:bg-white/10"
+              }`}
+            >
+              <Lightbulb className="w-4 h-4" />
+            </button>
+
+            <button
+              type="button"
+              onClick={handleStepBack}
+              disabled={!canStepBack}
+              aria-label="Step back"
+              title="Step back"
+              className="w-10 h-10 rounded-lg inline-flex items-center justify-center text-zinc-400 hover:text-[#f5f5f5] hover:bg-white/10 disabled:opacity-30 disabled:cursor-default transition-colors cursor-pointer"
+            >
+              <ChevronLeft className="w-4 h-4" />
+            </button>
+
+            <button
+              type="button"
+              onClick={handleStepForward}
+              disabled={!canStepForward}
+              aria-label="Step forward"
+              title="Step forward"
+              className="w-10 h-10 rounded-lg inline-flex items-center justify-center text-zinc-400 hover:text-[#f5f5f5] hover:bg-white/10 disabled:opacity-30 disabled:cursor-default transition-colors cursor-pointer"
+            >
+              <ChevronRight className="w-4 h-4" />
+            </button>
 
             <button
               type="button"
               onClick={() => startLineRun(activeLine.moves, activeRunStage)}
               aria-label="Reset line"
-              className="inline-flex items-center gap-1 text-xs text-zinc-500 hover:text-[#f5f5f5] transition-colors shrink-0 mt-0.5 cursor-pointer"
+              title="Reset line"
+              className="w-10 h-10 rounded-lg inline-flex items-center justify-center text-zinc-400 hover:text-[#f5f5f5] hover:bg-white/10 transition-colors cursor-pointer"
             >
-              <RotateCcw className="w-3.5 h-3.5" />
-              <span>Reset</span>
+              <RotateCcw className="w-4 h-4" />
             </button>
+          </div>
+        </div>
+
+        {/* Step Progress Circles (Below Action Bar, 1 circle per user move) */}
+        {userPlies.length > 0 && (
+          <div
+            aria-label="Move step progress"
+            className="mt-3 flex flex-wrap items-center gap-2 px-0.5"
+          >
+            {userPlies.map((ply, idx) => {
+              const stepNum = idx + 1;
+              const status = stepStatuses[ply] || "upcoming";
+              const isCurrent =
+                completionState === "none" &&
+                (pendingSetupToPly !== null ? pendingSetupToPly === ply : moveIndex === ply);
+
+              let circleClasses =
+                "border border-white/25 bg-transparent text-zinc-500";
+              if (status === "correct") {
+                circleClasses =
+                  "bg-emerald-500/20 border border-emerald-400 text-emerald-300";
+              } else if (status === "missed") {
+                circleClasses =
+                  "bg-rose-500/20 border border-rose-400 text-rose-300";
+              }
+
+              if (isCurrent) {
+                circleClasses =
+                  status === "missed"
+                    ? "bg-rose-500/20 border-2 border-[#c29b78] text-[#e6c9a8] scale-110"
+                    : "border-2 border-[#c29b78] bg-[#c29b78]/10 text-[#e6c9a8] scale-110";
+              }
+
+              return (
+                <div
+                  key={ply}
+                  title={`Step ${stepNum}`}
+                  className={`w-7 h-7 rounded-full flex items-center justify-center font-mono text-[11px] font-medium transition-all ${circleClasses}`}
+                >
+                  {stepNum}
+                </div>
+              );
+            })}
           </div>
         )}
 
-        {/* Instant Completion Action Strip (Zero Interstitials / Ads) */}
+        {/* Instant Completion Action Strip */}
         <AnimatePresence mode="wait">
           {completionState === "advanced" && (
             <motion.div
@@ -1217,53 +1566,6 @@ export function OpeningTrainer({ opening }: { opening: Opening }) {
                       </button>
                     )}
                   </>
-                )}
-              </div>
-            </motion.div>
-          )}
-
-          {completionState === "mistakes" && (
-            <motion.div
-              key="complete-mistakes"
-              initial={{ opacity: 0, y: 6 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -4 }}
-              className="mt-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 px-4 py-3 rounded-xl bg-[#11100e]/90 border border-white/12"
-            >
-              <p className="text-sm text-neutral-300">
-                {isRandomRecall
-                  ? "Completed with mistakes"
-                  : "Line complete with mistakes — run it again cleanly to advance."}
-              </p>
-              <div className="flex items-center gap-2 shrink-0">
-                {isRandomRecall ? (
-                  <>
-                    <button
-                      type="button"
-                      onClick={() => startLineRun(activeLine.moves, 3)}
-                      aria-label="Retry"
-                      className="h-8 px-2.5 rounded-lg text-xs text-zinc-300 hover:text-[#f5f5f5] transition-colors cursor-pointer"
-                    >
-                      <RotateCcw className="w-3.5 h-3.5" />
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => launchNextRandomRecall(selectedLineIndex)}
-                      className="h-8 px-3.5 rounded-lg bg-[#c29b78] hover:bg-[#d4b08f] text-[#0a0908] text-xs font-bold inline-flex items-center justify-center gap-1 transition-colors whitespace-nowrap cursor-pointer"
-                    >
-                      <span>Next Position</span>
-                      <ArrowRight className="w-3.5 h-3.5" />
-                    </button>
-                  </>
-                ) : (
-                  <button
-                    type="button"
-                    onClick={() => startLineRun(activeLine.moves, activeRunStage)}
-                    className="h-8 px-3.5 rounded-lg bg-[#c29b78] hover:bg-[#d4b08f] text-[#0a0908] text-xs font-bold inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
-                  >
-                    <RotateCcw className="w-3.5 h-3.5" />
-                    <span>Retry</span>
-                  </button>
                 )}
               </div>
             </motion.div>

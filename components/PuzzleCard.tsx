@@ -37,7 +37,7 @@ import { motion, AnimatePresence } from "framer-motion";
 
 import { Chessboard, defaultArrowOptions } from "react-chessboard";
 import { HapticButton } from "@/components/HapticButton";
-import { useBoardTheme } from "@/lib/boardThemes";
+import { getBoardHintPalette, useBoardTheme } from "@/lib/boardThemes";
 import { isGuestUserId } from "@/lib/guestAccount";
 import { formatTitle } from "@/lib/formatTitle";
 import {
@@ -311,6 +311,10 @@ export function PuzzleCard({
   );
   const isDesktopPointer = useIsDesktopPointer();
   const [boardTheme] = useBoardTheme();
+  const hintPalette = useMemo(
+    () => getBoardHintPalette(boardTheme.id),
+    [boardTheme.id]
+  );
   const initialPuzzleState = computePuzzleInitialState(puzzle);
 
   const initialSolvedHistory =
@@ -319,10 +323,18 @@ export function PuzzleCard({
       ? computeSolvedHistory(puzzle)
       : null;
 
+  const preSetupFen =
+    !savedState &&
+    status !== "solved" &&
+    initialPuzzleState.solutionStartIndex === 1 &&
+    puzzle?.fen
+      ? puzzle.fen
+      : null;
+
   const resolvedInitialHistory =
     savedState?.moveHistory && savedState.moveHistory.length > 0
       ? savedState.moveHistory
-      : initialSolvedHistory || [initialPuzzleState.fen];
+      : initialSolvedHistory || [preSetupFen || initialPuzzleState.fen];
 
   const resolvedInitialViewIndex =
     savedState?.viewMoveIndex !== undefined
@@ -608,6 +620,7 @@ export function PuzzleCard({
       : initialPuzzleState.game
   );
   const mistakeTimerRef = useRef<NodeJS.Timeout | null>(null);
+  const setupMoveTimerRef = useRef<NodeJS.Timeout | null>(null);
   const toastTimerRef = useRef<NodeJS.Timeout | null>(null);
   const hasPenalizedRef = useRef<boolean>(
     Boolean(savedState?.status === "failed" || (activeInstanceKey && (ratedPuzzleIds?.has(activeInstanceKey) || isAlreadyRated)))
@@ -651,12 +664,16 @@ export function PuzzleCard({
     }
   }, []);
 
-  // Cleanup placement transition timer on unmount
+  // Cleanup placement & setup timers on unmount
   useEffect(() => {
     return () => {
       if (placementTransitionTimerRef.current) {
         clearTimeout(placementTransitionTimerRef.current);
         placementTransitionTimerRef.current = null;
+      }
+      if (setupMoveTimerRef.current) {
+        clearTimeout(setupMoveTimerRef.current);
+        setupMoveTimerRef.current = null;
       }
     };
   }, []);
@@ -857,6 +874,10 @@ export function PuzzleCard({
       clearTimeout(mistakeTimerRef.current);
       mistakeTimerRef.current = null;
     }
+    if (setupMoveTimerRef.current) {
+      clearTimeout(setupMoveTimerRef.current);
+      setupMoveTimerRef.current = null;
+    }
     if (placementTransitionTimerRef.current) {
       clearTimeout(placementTransitionTimerRef.current);
       placementTransitionTimerRef.current = null;
@@ -920,39 +941,57 @@ export function PuzzleCard({
 
     const newGame = new Chess(puzzle.fen);
     gameRef.current = newGame;
-    let startIndex = 0;
 
-    // In Lichess format, if moves count is even, moves[0] is opponent's blunder
+    // In Lichess format, if moves count is even, animate moves[0] after 350ms so user sees the threat
     if (movesArray.length % 2 === 0 && movesArray.length > 0) {
       setPlayerTurnMessage(
         `${playerColor === "white" ? "White" : "Black"} to move`
       );
+      setSolutionStartIndex(1);
+      setFen(newGame.fen());
+      setMoveHistory([newGame.fen()]);
+      setViewMoveIndex(0);
+      setCurrentMoveIndex(0);
+      onStatusChangeRef.current("playing");
 
-      // Apply opponent's blunder move
       const opponentUci = movesArray[0];
-      try {
-        newGame.move({
-          from: opponentUci.slice(0, 2),
-          to: opponentUci.slice(2, 4),
-          promotion:
-            opponentUci.length === 5 ? opponentUci[4] : undefined,
-        });
-        startIndex = 1;
-      } catch (e) {
-        console.error("Error playing opponent setup move:", e);
-      }
-    } else {
-      setPlayerTurnMessage(
-        `${playerColor === "white" ? "White" : "Black"} to move`
-      );
-      startIndex = 0;
+      setupMoveTimerRef.current = setTimeout(() => {
+        setupMoveTimerRef.current = null;
+        try {
+          const applied = newGame.move({
+            from: opponentUci.slice(0, 2),
+            to: opponentUci.slice(2, 4),
+            promotion:
+              opponentUci.length === 5 ? opponentUci[4] : undefined,
+          });
+          if (applied) {
+            const postFen = newGame.fen();
+            setFen(postFen);
+            setMoveHistory((prev) => [...prev, postFen]);
+            setViewMoveIndex(1);
+            setCurrentMoveIndex(1);
+            setHighlightStyles({
+              [applied.from]: { backgroundColor: "rgba(194, 155, 120, 0.25)" },
+              [applied.to]: { backgroundColor: "rgba(194, 155, 120, 0.38)" },
+            });
+            playSoundForMove(applied, newGame, true);
+          }
+        } catch (e) {
+          console.error("Error animating opponent setup move:", e);
+          setCurrentMoveIndex(1);
+        }
+      }, 350);
+      return;
     }
 
-    setSolutionStartIndex(startIndex);
+    setPlayerTurnMessage(
+      `${playerColor === "white" ? "White" : "Black"} to move`
+    );
+    setSolutionStartIndex(0);
     setFen(newGame.fen());
     setMoveHistory([newGame.fen()]);
     setViewMoveIndex(0);
-    setCurrentMoveIndex(startIndex);
+    setCurrentMoveIndex(0);
     onStatusChangeRef.current("playing");
   }, [puzzle, savedState]);
 
@@ -977,6 +1016,10 @@ export function PuzzleCard({
       if (mistakeTimerRef.current) {
         clearTimeout(mistakeTimerRef.current);
         mistakeTimerRef.current = null;
+      }
+      if (setupMoveTimerRef.current) {
+        clearTimeout(setupMoveTimerRef.current);
+        setupMoveTimerRef.current = null;
       }
 
       setAutoNextCountdown(null);
@@ -2860,23 +2903,41 @@ export function PuzzleCard({
                 data-testid="hint-arrow"
                 data-from={hintArrow.from}
                 data-to={hintArrow.to}
-                className="pointer-events-none absolute inset-0 z-30 w-full h-full"
+                className="pointer-events-none absolute inset-0 z-30 w-full h-full drop-shadow-[0_2px_4px_rgba(0,0,0,0.65)]"
                 viewBox="0 0 100 100"
                 preserveAspectRatio="none"
               >
-                <g opacity="0.85">
+                <g opacity="0.72">
                   <line
                     x1={start.x}
                     y1={start.y}
                     x2={shaftEnd.x}
                     y2={shaftEnd.y}
-                    stroke="#eab308"
-                    strokeWidth="2.8"
-                    strokeLinecap="butt"
+                    stroke="#0a0908"
+                    strokeWidth="3.6"
+                    strokeLinecap="round"
                   />
                   <polygon
                     points={arrowheadPoints}
-                    fill="#eab308"
+                    fill="#0a0908"
+                    stroke="#0a0908"
+                    strokeWidth="0.9"
+                    strokeLinejoin="round"
+                  />
+                </g>
+                <g opacity="0.92">
+                  <line
+                    x1={start.x}
+                    y1={start.y}
+                    x2={shaftEnd.x}
+                    y2={shaftEnd.y}
+                    stroke={hintPalette.arrowColor}
+                    strokeWidth="2.6"
+                    strokeLinecap="round"
+                  />
+                  <polygon
+                    points={arrowheadPoints}
+                    fill={hintPalette.arrowColor}
                   />
                 </g>
               </svg>

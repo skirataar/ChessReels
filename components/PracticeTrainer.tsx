@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect, useRef, useCallback, useMemo } from "react";
 import { Chess, type Square } from "chess.js";
-import { Chessboard, defaultArrowOptions } from "react-chessboard";
+import { Chessboard } from "react-chessboard";
 import {
   ArrowRight,
   ArrowUpDown,
@@ -14,7 +14,8 @@ import {
   VolumeX,
 } from "lucide-react";
 import type { PuzzleData } from "@/components/PuzzleCard";
-import { useBoardTheme } from "@/lib/boardThemes";
+import { getBoardHintPalette, useBoardTheme } from "@/lib/boardThemes";
+import { BoardHintArrow } from "@/components/BoardHintArrow";
 import { soundManager } from "@/lib/audio";
 import { haptics } from "@/lib/haptics";
 
@@ -65,27 +66,23 @@ function initializePuzzleState(puzzle: PuzzleData | null): {
 
   const moves = puzzle.moves.trim().split(/\s+/).filter(Boolean);
   const initialTurn = game.turn();
-  let playerSide: "white" | "black" = initialTurn === "w" ? "black" : "white";
-  let setupMove: { from: string; to: string } | null = null;
-  let solutionStartIndex = 0;
+  const hasSetupMove = moves.length % 2 === 0 && moves.length > 0;
+  const playerSide: "white" | "black" = hasSetupMove
+    ? initialTurn === "w"
+      ? "black"
+      : "white"
+    : initialTurn === "w"
+    ? "white"
+    : "black";
 
-  if (moves.length % 2 === 0 && moves.length > 0) {
-    const parsed = parseUciMove(moves[0]);
-    if (parsed) {
-      try {
-        const applied = game.move(parsed);
-        if (applied) {
-          setupMove = { from: applied.from, to: applied.to };
-          solutionStartIndex = 1;
-          playerSide = game.turn() === "w" ? "white" : "black";
-        }
-      } catch {}
-    }
-  } else {
-    playerSide = initialTurn === "w" ? "white" : "black";
-  }
-
-  return { game, orientation: playerSide, moves, setupMove, solutionStartIndex };
+  // Start at pre-move FEN so opponent's setup move (moves[0]) animates cleanly after 350ms
+  return {
+    game,
+    orientation: playerSide,
+    moves,
+    setupMove: null,
+    solutionStartIndex: 0,
+  };
 }
 
 type DrillStatus = "playing" | "solved" | "failed";
@@ -101,6 +98,10 @@ export function PracticeTrainer({
   onNextPuzzle,
 }: PracticeTrainerProps) {
   const [boardTheme] = useBoardTheme();
+  const hintPalette = useMemo(
+    () => getBoardHintPalette(boardTheme.id),
+    [boardTheme.id]
+  );
   const [hasMounted, setHasMounted] = useState(false);
   const [isMuted, setIsMuted] = useState(false);
 
@@ -185,7 +186,7 @@ export function PracticeTrainer({
     moveIndex < moves.length &&
     boardView.turn() === playerColor;
 
-  // Auto-play opponent replies after 280ms
+  // Auto-play opponent setup move and replies after 350ms
   useEffect(() => {
     if (isLoading || status !== "playing") return;
     if (moveIndex >= moves.length) return;
@@ -206,7 +207,7 @@ export function PracticeTrainer({
         soundManager.playSoundForMove(res, gameRef.current, true, false);
         setMoveIndex((i) => i + 1);
       } catch {}
-    }, 280);
+    }, 350);
 
     return () => {
       if (replyTimerRef.current !== null) {
@@ -360,12 +361,12 @@ export function PracticeTrainer({
     }
     if (hintCoords) {
       styles[hintCoords.from] = {
-        backgroundColor: "rgba(194, 155, 120, 0.45)",
-        boxShadow: "inset 0 0 0 3px rgba(194, 155, 120, 0.95)",
+        backgroundColor: hintPalette.highlightBg,
+        boxShadow: `inset 0 0 0 3px ${hintPalette.highlightRing}`,
       };
       styles[hintCoords.to] = {
-        backgroundColor: "rgba(194, 155, 120, 0.32)",
-        boxShadow: "inset 0 0 0 3px rgba(194, 155, 120, 0.88)",
+        backgroundColor: hintPalette.highlightBg,
+        boxShadow: `inset 0 0 0 3px ${hintPalette.highlightRing}`,
       };
     }
     if (selectedSquare) {
@@ -390,12 +391,7 @@ export function PracticeTrainer({
       };
     }
     return styles;
-  }, [lastMoveSquares, hintCoords, selectedSquare, legalTargets, wrongSquare, boardView]);
-
-  const hintArrows = useMemo(() => {
-    if (!hintCoords) return [];
-    return [{ startSquare: hintCoords.from, endSquare: hintCoords.to, color: "#c29b78" }];
-  }, [hintCoords]);
+  }, [lastMoveSquares, hintCoords, hintPalette, selectedSquare, legalTargets, wrongSquare, boardView]);
 
   const turnLabel = playerColor === "w" ? "White to move" : "Black to move";
 
@@ -438,9 +434,9 @@ export function PracticeTrainer({
         </div>
       </header>
 
-      {/* Chessboard Focal Point (Sharp 90-degree corners) */}
+      {/* Chessboard Focal Point (Sharp 90-degree corners, isolated stacking context) */}
       <div
-        className={`relative w-full aspect-square rounded-none border shadow-[0_18px_42px_rgba(0,0,0,0.65)] transition-colors ${
+        className={`relative z-0 isolate w-full aspect-square rounded-none border shadow-[0_18px_42px_rgba(0,0,0,0.65)] transition-colors ${
           wrongSquare
             ? "border-rose-500/80"
             : status === "solved"
@@ -485,17 +481,21 @@ export function PracticeTrainer({
               dropSquareStyle: {
                 boxShadow: "inset 0 0 1px 3px rgba(194, 155, 120, 0.9)",
               },
-              arrows: hintArrows,
-              arrowOptions: {
-                ...defaultArrowOptions,
-                color: "#c29b78",
-              },
+              arrows: [],
             }}
           />
         ) : (
           <div className="w-full h-full bg-[#11100e] flex items-center justify-center">
             <div className="w-7 h-7 rounded-full border-2 border-[#c29b78] border-t-transparent animate-spin" />
           </div>
+        )}
+        {hasMounted && !isLoading && puzzle && hintCoords && (
+          <BoardHintArrow
+            from={hintCoords.from}
+            to={hintCoords.to}
+            boardOrientation={boardOrientation}
+            color={hintPalette.arrowColor}
+          />
         )}
       </div>
 

@@ -9,6 +9,12 @@ export interface BoardTheme {
   dark: string;
 }
 
+export interface BoardHintPalette {
+  arrowColor: string;
+  highlightBg: string;
+  highlightRing: string;
+}
+
 export const BOARD_THEMES: BoardTheme[] = [
   { id: "walnut", name: "Walnut Wood", light: "#edd6b0", dark: "#b88762" },
   { id: "tournament", name: "Tournament Green", light: "#eeeed2", dark: "#769656" },
@@ -17,6 +23,53 @@ export const BOARD_THEMES: BoardTheme[] = [
   { id: "coral", name: "Coral Stone", light: "#f7e6d4", dark: "#d18b72" },
   { id: "midnight", name: "Midnight Navy", light: "#e2e8f0", dark: "#334155" },
 ];
+
+const THEME_HINT_PALETTES: Record<string, BoardHintPalette> = {
+  // Cool slate / blue-grey boards -> vibrant warm amber/gold
+  "icy-sea": {
+    arrowColor: "#fbbf24",
+    highlightBg: "rgba(251, 191, 36, 0.36)",
+    highlightRing: "rgba(245, 158, 11, 0.95)",
+  },
+  midnight: {
+    arrowColor: "#fbbf24",
+    highlightBg: "rgba(251, 191, 36, 0.36)",
+    highlightRing: "rgba(245, 158, 11, 0.95)",
+  },
+  // Warm wood / brown / coral boards -> crisp cyan
+  walnut: {
+    arrowColor: "#22d3ee",
+    highlightBg: "rgba(34, 211, 238, 0.30)",
+    highlightRing: "rgba(34, 211, 238, 0.95)",
+  },
+  coral: {
+    arrowColor: "#22d3ee",
+    highlightBg: "rgba(34, 211, 238, 0.30)",
+    highlightRing: "rgba(34, 211, 238, 0.95)",
+  },
+  // Green classic board -> bright warm coral/amber
+  tournament: {
+    arrowColor: "#fb923c",
+    highlightBg: "rgba(249, 115, 22, 0.34)",
+    highlightRing: "rgba(249, 115, 22, 0.95)",
+  },
+  // Dark obsidian monochrome -> luminous brushed gold
+  obsidian: {
+    arrowColor: "#e5b887",
+    highlightBg: "rgba(229, 184, 135, 0.38)",
+    highlightRing: "rgba(229, 184, 135, 0.95)",
+  },
+};
+
+export function getBoardHintPalette(themeId: string): BoardHintPalette {
+  return (
+    THEME_HINT_PALETTES[themeId] ?? {
+      arrowColor: "#fbbf24",
+      highlightBg: "rgba(251, 191, 36, 0.36)",
+      highlightRing: "rgba(245, 158, 11, 0.95)",
+    }
+  );
+}
 
 export const DEFAULT_BOARD_THEME = BOARD_THEMES[0]; // Walnut Wood default
 
