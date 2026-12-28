@@ -6,7 +6,7 @@ export const opening: Opening = {
   eco: "C43",
   side: "w",
   category: "counter",
-  difficulty: "Club",
+  difficulty: "Advanced",
   isFree: false,
   description:
     "Crack Black's symmetrical Petroff Defense using the Modern Attack 3.d4, Nimzowitsch Nc3, Classical c4, and clean Stafford Gambit refutations.",

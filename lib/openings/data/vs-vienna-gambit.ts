@@ -6,7 +6,7 @@ export const opening: Opening = {
   eco: "C29",
   side: "b",
   category: "counter",
-  difficulty: "Club",
+  difficulty: "Advanced",
   isFree: false,
   description:
     "Refute White's aggressive Vienna Gambit with the principled d5 counterstrike, Copycat traps, and sound classical setups.",

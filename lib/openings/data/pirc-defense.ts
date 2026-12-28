@@ -5,7 +5,7 @@ export const opening: Opening = {
   name: "Pirc Defense",
   eco: "B07",
   side: "b",
-  difficulty: "Club",
+  difficulty: "Advanced",
   isFree: false,
   description:
     "A coiled counterpunch against 1.e4: lure White into overextending, then smash the center with ...e5 or ...c5.",

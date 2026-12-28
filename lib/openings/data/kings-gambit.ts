@@ -6,7 +6,7 @@ export const opening: Opening = {
   eco: "C30",
   side: "w",
   category: "repertoire",
-  difficulty: "Club",
+  difficulty: "Advanced",
   isFree: false,
   description:
     "Unleash relentless kingside pressure with open f-files, rapid piece sacrifices, and classical romantic attacks.",

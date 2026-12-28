@@ -6,7 +6,7 @@ export const opening: Opening = {
   eco: "E20",
   side: "w",
   category: "counter",
-  difficulty: "Club",
+  difficulty: "Advanced",
   isFree: false,
   description:
     "Challenge Black's hyper-solid Nimzo-Indian with the Rubinstein e3, Classical Qc2, Samisch a3, Kasparov Nf3, and f3 systems.",

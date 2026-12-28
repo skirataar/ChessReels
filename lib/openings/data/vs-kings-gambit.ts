@@ -6,7 +6,7 @@ export const opening: Opening = {
   eco: "C34",
   side: "b",
   category: "counter",
-  difficulty: "Club",
+  difficulty: "Advanced",
   isFree: false,
   description:
     "Defuse White's King's Gambit fire with the Fischer Defense d6, Falkbeer Countergambit d5, Classical Bc5, and Modern breaks.",

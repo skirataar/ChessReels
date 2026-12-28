@@ -6,7 +6,7 @@ export const opening: Opening = {
   eco: "C65",
   side: "b",
   category: "counter",
-  difficulty: "Club",
+  difficulty: "Advanced",
   isFree: false,
   description:
     "Neutralize White's Spanish torture with the Berlin Wall, Marshall Attack, Open Spanish, Arkhangelsk, and Schliemann Gambit.",

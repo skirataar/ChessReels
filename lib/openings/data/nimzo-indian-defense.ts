@@ -5,7 +5,7 @@ export const opening: Opening = {
   name: "Nimzo-Indian Defense",
   eco: "E20",
   side: "b",
-  difficulty: "Club",
+  difficulty: "Advanced",
   isFree: false,
   description:
     "Master hypermodern restraint by pinning the c3 knight to clamp down on e4 before pushing center pawns.",

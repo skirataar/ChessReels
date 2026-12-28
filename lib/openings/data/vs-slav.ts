@@ -6,7 +6,7 @@ export const opening: Opening = {
   eco: "D15",
   side: "w",
   category: "counter",
-  difficulty: "Club",
+  difficulty: "Advanced",
   isFree: false,
   description:
     "Crack the sturdy Slav and Semi-Slav structures using the Exchange, Slow Slav, Classical Mainline, Slav Gambit, and Meran Attack.",

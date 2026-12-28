@@ -6,7 +6,7 @@ export const opening: Opening = {
   eco: "B12",
   side: "w",
   category: "counter",
-  difficulty: "Club",
+  difficulty: "Advanced",
   isFree: false,
   description:
     "Dismantle Black's solid Caro-Kann fortress with the Short Advance, Panov-Botvinnik, Tal, and Fantasy systems.",

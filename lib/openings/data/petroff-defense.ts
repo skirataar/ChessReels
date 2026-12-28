@@ -6,7 +6,7 @@ export const opening: Opening = {
   eco: "C42",
   side: "b",
   category: "repertoire",
-  difficulty: "Club",
+  difficulty: "Advanced",
   isFree: false,
   description:
     "Counter 1.e4 e5 2.Nf3 symmetrically with 2...Nf6, combining rock-solid Classical theory with venomous Stafford Gambit traps.",

@@ -6,7 +6,7 @@ export const opening: Opening = {
   eco: "D80",
   side: "b",
   category: "repertoire",
-  difficulty: "Club",
+  difficulty: "Advanced",
   isFree: false,
   description:
     "Allow White a big pawn center only to shred it with your fianchettoed g7 bishop, ...c5 breaks, and relentless diagonal pressure.",

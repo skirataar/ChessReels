@@ -5,7 +5,7 @@ export const opening: Opening = {
   name: "English Opening",
   eco: "A10",
   side: "w",
-  difficulty: "Club",
+  difficulty: "Advanced",
   isFree: false,
   description:
     "A hypermodern flank opening controlling d5 immediately and keeping transpositional flexibility.",

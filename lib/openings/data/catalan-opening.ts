@@ -5,7 +5,7 @@ export const opening: Opening = {
   name: "Catalan Opening",
   eco: "E00",
   side: "w",
-  difficulty: "Club",
+  difficulty: "Advanced",
   isFree: false,
   description:
     "A grandmaster favorite fusing the Queen's Gambit with a devastating kingside fianchetto bishop.",

@@ -4,7 +4,7 @@ import React, { useState, useEffect, useMemo, useCallback, useRef } from "react"
 import Link from "next/link";
 import { motion, AnimatePresence } from "framer-motion";
 import { ChevronRight, Lock, Search, X } from "lucide-react";
-import { OPENINGS, isOpeningUnlocked, type Opening } from "@/lib/openings";
+import { OPENINGS, isOpeningUnlocked, type Opening, type OpeningDifficulty } from "@/lib/openings";
 import {
   getOpeningStageSummary,
   loadAndSyncOpeningProgress,
@@ -30,6 +30,27 @@ function SideSwatch({ side }: { side: "w" | "b" }) {
           : "bg-[#1a1816] border border-white/30"
       }`}
     />
+  );
+}
+
+function DifficultyIndicator({ difficulty }: { difficulty: OpeningDifficulty }) {
+  const level = difficulty === "Beginner" ? 1 : difficulty === "Intermediate" ? 2 : 3;
+  const bars = ["h-1.5", "h-2.5", "h-3.5"] as const;
+
+  return (
+    <span className="inline-flex items-center gap-1.5" title={`Difficulty: ${difficulty}`}>
+      <span aria-hidden="true" className="inline-flex items-end gap-[2px]">
+        {bars.map((heightClass, idx) => (
+          <span
+            key={heightClass}
+            className={`w-[3px] rounded-full ${heightClass} ${
+              idx < level ? "bg-[#c29b78]" : "bg-white/15"
+            }`}
+          />
+        ))}
+      </span>
+      <span className="text-zinc-400">{difficulty}</span>
+    </span>
   );
 }
 
@@ -331,7 +352,7 @@ export default function OpeningsPage() {
 
                       const rowContent = (
                         <div className="flex items-center justify-between gap-4 px-4 sm:px-5 py-4">
-                          {/* Left: Side dot, Name, ECO + line count */}
+                          {/* Left: Side dot, Name, Difficulty + line count */}
                           <div className="flex items-center gap-3.5 min-w-0">
                             <SideSwatch side={opening.side} />
                             <div className="min-w-0">
@@ -339,9 +360,7 @@ export default function OpeningsPage() {
                                 {opening.name}
                               </div>
                               <div className="flex items-center gap-2 mt-0.5 text-xs text-zinc-500">
-                                <span className="font-mono tabular-nums text-zinc-400">
-                                  {opening.eco}
-                                </span>
+                                <DifficultyIndicator difficulty={opening.difficulty} />
                                 <span
                                   aria-hidden="true"
                                   className="w-1 h-1 rounded-full bg-zinc-700"

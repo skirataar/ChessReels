@@ -6,7 +6,7 @@ export const opening: Opening = {
   eco: "C02",
   side: "w",
   category: "counter",
-  difficulty: "Club",
+  difficulty: "Advanced",
   isFree: false,
   description:
     "Crack open the French Defense with the Advance, Tarrasch, Classical 3.Nc3, Winawer Poisoned Pawn, and King's Indian Attack.",

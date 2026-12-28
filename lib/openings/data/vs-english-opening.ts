@@ -6,7 +6,7 @@ export const opening: Opening = {
   eco: "A20",
   side: "b",
   category: "counter",
-  difficulty: "Club",
+  difficulty: "Advanced",
   isFree: false,
   description:
     "Fight back dynamically against 1.c4 with the Reversed Sicilian, Symmetrical c5, Anglo-Indian, Four Knights, and Mikenas setups.",

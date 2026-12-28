@@ -6,7 +6,7 @@ export const opening: Opening = {
   eco: "A09",
   side: "b",
   category: "counter",
-  difficulty: "Club",
+  difficulty: "Advanced",
   isFree: false,
   description:
     "Neutralize White's hypermodern 1.Nf3 move orders with the Advance d4 push, Classical d5+c6 setups, and Reversed Sicilian play.",

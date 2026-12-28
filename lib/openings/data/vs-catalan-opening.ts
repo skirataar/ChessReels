@@ -6,7 +6,7 @@ export const opening: Opening = {
   eco: "E04",
   side: "b",
   category: "counter",
-  difficulty: "Club",
+  difficulty: "Advanced",
   isFree: false,
   description:
     "Neutralize White's long-diagonal Catalan pressure with the Open dxc4, Closed Be7, Bb4+ check lines, early c5 breaks, and b5 holds.",

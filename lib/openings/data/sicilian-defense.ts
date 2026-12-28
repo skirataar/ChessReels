@@ -5,7 +5,7 @@ export const opening: Opening = {
   name: "Sicilian Defense",
   eco: "B20",
   side: "b",
-  difficulty: "Club",
+  difficulty: "Advanced",
   isFree: false,
   description:
     "The fiercest fighting reply to 1.e4 featuring dynamic Najdorf and Dragon structures along the c-file.",

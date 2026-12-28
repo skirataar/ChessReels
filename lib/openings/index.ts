@@ -40,7 +40,7 @@ import { opening as vsCatalanOpening } from "./data/vs-catalan-opening";
 import { opening as vsKingsGambit } from "./data/vs-kings-gambit";
 import { opening as vsRetiOpening } from "./data/vs-reti-opening";
 
-export type { Opening, OpeningCategory, OpeningLine, OpeningMeta } from "./types";
+export type { Opening, OpeningCategory, OpeningDifficulty, OpeningLine, OpeningMeta } from "./types";
 
 export const WHITE_OPENINGS: Opening[] = [
   italianGame,

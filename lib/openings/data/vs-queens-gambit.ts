@@ -6,7 +6,7 @@ export const opening: Opening = {
   eco: "D30",
   side: "b",
   category: "counter",
-  difficulty: "Club",
+  difficulty: "Advanced",
   isFree: false,
   description:
     "Meet 1.d4 d5 2.c4 with confidence using the QGD Orthodox, QGA, Tartakower, Ragozin, Tarrasch, and Albin Countergambit.",

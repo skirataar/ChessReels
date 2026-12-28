@@ -6,7 +6,7 @@ export const opening: Opening = {
   eco: "A04",
   side: "w",
   category: "repertoire",
-  difficulty: "Club",
+  difficulty: "Advanced",
   isFree: false,
   description:
     "Control the center hypermodernly with 1.Nf3 and 2.c4, undermining Black's pawn front from the flanks.",

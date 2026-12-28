@@ -6,7 +6,7 @@ export const opening: Opening = {
   eco: "B09",
   side: "w",
   category: "counter",
-  difficulty: "Club",
+  difficulty: "Advanced",
   isFree: false,
   description:
     "Overrun the Pirc and Modern Defenses using the Austrian Attack, 150 Attack, Byrne System, Classical, and Argentine setups.",

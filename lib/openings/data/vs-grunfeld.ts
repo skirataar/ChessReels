@@ -6,7 +6,7 @@ export const opening: Opening = {
   eco: "D85",
   side: "w",
   category: "counter",
-  difficulty: "Club",
+  difficulty: "Advanced",
   isFree: false,
   description:
     "Dismantle Black's Grünfeld counterplay with the Modern Exchange Rb1/Bc4, Russian Qb3, Fianchetto, Anti-Grünfeld f3, and Bf4 systems.",

@@ -6,7 +6,7 @@ export const opening: Opening = {
   eco: "B22",
   side: "w",
   category: "counter",
-  difficulty: "Club",
+  difficulty: "Advanced",
   isFree: false,
   description:
     "Neutralize Black's sharpest 1...c5 weapons with the Alapin, Rossolimo, Moscow, Grand Prix, and Open Sicilian attacks.",

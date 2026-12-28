@@ -6,7 +6,7 @@ export const opening: Opening = {
   eco: "E76",
   side: "w",
   category: "counter",
-  difficulty: "Club",
+  difficulty: "Advanced",
   isFree: false,
   description:
     "Overpower Black's King's Indian Defense with the Four Pawns Attack, Samisch, Classical Mar del Plata, Fianchetto, and Makogonov setups.",

@@ -5,7 +5,7 @@ export const opening: Opening = {
   name: "Vienna Gambit",
   eco: "C25",
   side: "w",
-  difficulty: "Club",
+  difficulty: "Advanced",
   isFree: false,
   description:
     "A razor-sharp weapon combining Nc3 with an early f4 strike to overwhelm Black in the center.",
