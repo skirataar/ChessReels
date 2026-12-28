@@ -221,4 +221,76 @@ export const OPENING_GUIDES: Record<string, OpeningGuideContent> = {
     whoShouldPlay:
       "Great for 1.e4 players who enjoy building imposing pawn centers and launching crisp, well-coordinated kingside attacks.",
   },
+  "vs-london-system": {
+    styleTag: "Counterstrike & Pressure",
+    corePlan: [
+      "Facing the London System (1.d4 d5 2.Bf4 or 2.Nf3) requires disrupting White's autopilot pyramid before White finishes connecting on e3, c3, and Bd3. Striking early with ...c5 followed by ...Qb6 targets the b2 pawn left undefended by White's early dark-squared bishop sortie, forcing White into awkward concessions.",
+      "When Black prefers classical structure, meeting Bf4 with ...Bd6 challenges White's best piece immediately, while ...Nh5 hunts it down before White plays h3. Against Jobava setups (Nc3 + Bf4), pinning with ...Bb4 or breaking with ...c5 and ...Qb6 seizes instant queenside counterplay.",
+    ],
+    whoShouldPlay:
+      "Built for Black players tired of passive London squeezes who want clear, forcing ways to equalize and play for a win.",
+  },
+  "vs-italian-game": {
+    styleTag: "Active & Tactical",
+    corePlan: [
+      "Playing against the Italian Game (1.e4 e5 2.Nf3 Nc6 3.Bc4) gives Black rich tactical and positional counterplay depending on move three. Answering 3...Nf6 enters the Two Knights Defense, where 4.Ng5 is met sharply by 4...d5 5.exd5 Na5! (Polerio), sacrificing a pawn for huge dark-square control and open diagonals, or by the wild Traxler Counterattack (4...Bc5).",
+      "Against quieter Italian setups like 3...Bc5 (Giuoco Piano and Giuoco Pianissimo), Black neutralizes c3 and d4 with ...Bb4+ followed by a timely ...d5 central break, tucks the bishop safely onto a7 via ...a6, and neutralizes the Evans Gambit cleanly with ...Ba5 or ...Be7.",
+    ],
+    whoShouldPlay:
+      "Ideal for 1...e5 defenders who love seizing open files, countering early f7 attacks, and outplaying Italian setups dynamically.",
+  },
+  "vs-queens-gambit": {
+    styleTag: "Classical & Dynamic",
+    corePlan: [
+      "Against the Queen's Gambit (1.d4 d5 2.c4), Black chooses between classical solidity and sharp imbalance. In the Queen's Gambit Declined (2...e6), Black neutralizes White's Bg5 pin with ...Be7, ...Nbd7, and ...c6, then frees the c8 bishop via Capablanca's freeing maneuver, Tartakower's ...b6, or Lasker's ...Ne4.",
+      "Players who crave open diagonals can accept cleanly with 2...dxc4 (QGA) followed by ...c5 and ...a6-...b5, challenge the center dynamically with the Ragozin (...Bb4) or Tarrasch (...c5), or spring tactical chaos with the Albin Countergambit (2...e5).",
+    ],
+    whoShouldPlay:
+      "Tailored for solid 1...d5 players who want mastery over both classical QGD structures and sharp counterattacking systems.",
+  },
+  "vs-ruy-lopez": {
+    styleTag: "Resilient & Counterattacking",
+    corePlan: [
+      "Countering the Ruy Lopez (1.e4 e5 2.Nf3 Nc6 3.Bb5) demands clear structural choices. The Berlin Defense (3...Nf6) trades queens early after 4.O-O Nxe4 5.d4 Nd6 to enter an ultra-resilient endgame backed by the bishop pair, while answering 4.d3 actively with ...Bc5.",
+      "In Morphy setups (3...a6 4.Ba4 Nf6), Black fights for central space with ...b5 and either unleashes the tactical Marshall Attack (8...d5), opens the center via the Open Spanish (5...Nxe4), or steers into immediate flank sharpness with the Schliemann Gambit (3...f5) and Arkhangelsk (...Bb7 + ...Bc5).",
+    ],
+    whoShouldPlay:
+      "Essential for 1...e5 specialists seeking rock-solid endgame security alongside sharp counter-gambits against Spanish torture.",
+  },
+  "vs-vienna-gambit": {
+    styleTag: "Central Refutation",
+    corePlan: [
+      "When White launches the Vienna Gambit (1.e4 e5 2.Nc3 Nf6 3.f4), Black's sharpest and most principled answer is not passive pawn grabbing, but an immediate central strike: 3...d5! Capturing 4.fxe5 allows 4...Nxe4, planting a dominant knight in the center while threatening ...Qh4+ or ...Bb4 pins.",
+      "Against quieter Vienna lines like 3.Bc4, Black exploits the classic center-fork trick (3...Nxe4) into crisp piece coordination or steers into balanced Falkbeer 2...Nc6 setups. Knowing how to punish premature e5 advances with ...Qe7 keeps Black completely comfortable from move three.",
+    ],
+    whoShouldPlay:
+      "Great for club players who face aggressive 2.Nc3 opponents regularly and want concrete, principled refutations.",
+  },
+  "vs-scotch-game": {
+    styleTag: "Direct & Equalizing",
+    corePlan: [
+      "Because the Scotch Game (1.e4 e5 2.Nf3 Nc6 3.d4 exd4 4.Nxd4) opens the center early, Black must seize active piece targets right away. The Classical 4...Bc5 5.Be3 Qf6 puts instant battery pressure on d4, forcing White into c3 while Black catches up smoothly with ...Nge7 and ...Ne5.",
+      "Alternatively, 4...Nf6 invites 5.Nxc6 bxc6 6.e5 Qe7 7.Qe2 Nd5, where Black counters White's space edge with ...Ba6 or ...Nb6 and fast queenside play. Against the Scotch Gambit (4.Bc4) and Goring Gambit (4.c3), sharp ...d5 and ...Bb4+ counterstrikes equalize immediately.",
+    ],
+    whoShouldPlay:
+      "Suited to 1...e5 defenders who want clear, energetic answers that turn White's open-center ambitions against them.",
+  },
+  "vs-english-opening": {
+    styleTag: "Flexible & Asymmetric",
+    corePlan: [
+      "Against the English Opening (1.c4), Black enjoys tremendous flexibility across completely different pawn structures. Answering 1...e5 sets up a Reversed Sicilian where Black attacks on the kingside with ...Nc6, ...f5, or launches a central ...d5 break against White's g3 fianchetto.",
+      "For symmetrical battles, 1...c5 leads into reliable fianchetto systems or the ultra-resilient Hedgehog (...b6, ...e6, ...Bb7), while 1...Nf6 opens doors to Anglo-Indian setups featuring ...d5 counterstrikes, King's Indian fianchettos, or Grunfeld exchanges.",
+    ],
+    whoShouldPlay:
+      "Perfect for versatile Black players who want structured plans against flank 1.c4 move orders without memorizing bloated theory.",
+  },
+  "vs-catalan-opening": {
+    styleTag: "Diagonal & Positional",
+    corePlan: [
+      "Neutralizing the Catalan Opening (1.d4 Nf6 2.c4 e6 3.g3 d5 4.Bg2) centers on blunting White's powerful g2 bishop. In the Open Catalan (4...dxc4), Black either returns the pawn cleanly via ...Be7 and ...c5 for rapid development or clamps onto c4 with ...a6, ...b5, and ...Nd5 blockade tactics.",
+      "In the Closed Catalan (4...Be7), Black builds an unbreakable dark-square wall with ...c6, ...Nbd7, or mirrors White's fianchetto directly with ...b6 and ...Bb7. Mixing in ...Bb4+ checks or early ...c5 breaks ensures White never enjoys a free ride down the long diagonal.",
+    ],
+    whoShouldPlay:
+      "Ideal for 1...d5 and Nimzo/QGD players looking to disarm one of White's toughest modern positional weapons.",
+  },
 };

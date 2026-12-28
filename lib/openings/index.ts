@@ -23,6 +23,14 @@ import { opening as slavDefense } from "./data/slav-defense";
 import { opening as nimzoIndianDefense } from "./data/nimzo-indian-defense";
 import { opening as scandinavianDefense } from "./data/scandinavian-defense";
 import { opening as pircDefense } from "./data/pirc-defense";
+import { opening as vsLondonSystem } from "./data/vs-london-system";
+import { opening as vsItalianGame } from "./data/vs-italian-game";
+import { opening as vsQueensGambit } from "./data/vs-queens-gambit";
+import { opening as vsRuyLopez } from "./data/vs-ruy-lopez";
+import { opening as vsViennaGambit } from "./data/vs-vienna-gambit";
+import { opening as vsScotchGame } from "./data/vs-scotch-game";
+import { opening as vsEnglishOpening } from "./data/vs-english-opening";
+import { opening as vsCatalanOpening } from "./data/vs-catalan-opening";
 
 export type { Opening, OpeningCategory, OpeningLine, OpeningMeta } from "./types";
 
@@ -54,6 +62,14 @@ export const BLACK_OPENINGS: Opening[] = [
   nimzoIndianDefense,
   scandinavianDefense,
   pircDefense,
+  vsLondonSystem,
+  vsItalianGame,
+  vsQueensGambit,
+  vsRuyLopez,
+  vsViennaGambit,
+  vsScotchGame,
+  vsEnglishOpening,
+  vsCatalanOpening,
 ];
 
 export const OPENINGS: Opening[] = [...WHITE_OPENINGS, ...BLACK_OPENINGS];
