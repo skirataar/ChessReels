@@ -29,6 +29,7 @@ export interface UserAccountProgress {
   showCoordinates?: boolean;
   isCalibrated: boolean;
   calibrationStep: number;
+  referralCode?: string | null;
   plan?: string;
   isPro?: boolean;
   subscriptionStatus?: string;

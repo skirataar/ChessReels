@@ -76,6 +76,7 @@ import { PWAUpdater } from "@/components/PWAUpdater";
 import { IosInstallPrompt } from "@/components/IosInstallPrompt";
 import { PostHogIdentity } from "@/components/PostHogProvider";
 import { IosTapticEngine } from "@/components/IosTapticEngine";
+import { ReferralCapture } from "@/components/ReferralCapture";
 
 export const viewport: Viewport = {
   themeColor: "#0f0e0d",
@@ -121,6 +122,7 @@ export default function RootLayout({
       </head>
       <body suppressHydrationWarning className="min-h-full flex flex-col bg-[#0a0908] text-[#f5f5f5] select-none overscroll-none">
         <IosTapticEngine />
+        <ReferralCapture />
         <PostHogIdentity />
         <PWAUpdater />
         <PageTransition>{children}</PageTransition>

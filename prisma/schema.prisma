@@ -51,9 +51,13 @@ model User {
   providerSubscriptionId String?
   currentPeriodEnd    DateTime?
   isTestAccount   Boolean?     @default(false)
+  referralCode    String?      @unique
+  referredById    String?
   createdAt       DateTime     @default(now())
 
-  // Friendships
+  // Friendships & Referrals
+  referredBy             User?           @relation("UserReferrals", fields: [referredById], references: [id], onDelete: SetNull)
+  referrals              User[]          @relation("UserReferrals")
   friendships            Friendship[]    @relation("UserFriendships")
   friendOf               Friendship[]    @relation("FriendUsers")
   sentFriendRequests     FriendRequest[] @relation("SentFriendRequests")
@@ -61,12 +65,14 @@ model User {
   openingProgress        UserOpeningProgress[]
 
   @@index([providerSubscriptionId])
+  @@index([referredById])
 }
 
 model Friendship {
   id        String   @id @default(uuid())
   userId    String
   friendId  String
+  status    String   @default("ACCEPTED")
   createdAt DateTime @default(now())
 
   user      User     @relation("UserFriendships", fields: [userId], references: [id], onDelete: Cascade)

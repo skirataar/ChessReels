@@ -3,6 +3,7 @@ import prisma, { withDbRetry, sanitizeDbError } from "@/lib/prisma";
 import { verifyPassword, hashSecurityCode } from "@/lib/auth";
 import { sendSecurityOtpEmail } from "@/lib/mail";
 import { isActiveProAccount } from "@/lib/tierTypes";
+import { ensureUserReferralCode } from "@/lib/referrals";
 
 export async function POST(request: NextRequest) {
   try {
@@ -61,6 +62,7 @@ export async function POST(request: NextRequest) {
           verificationExp: true,
           plan: true,
           isPro: true,
+          referralCode: true,
           subscriptionStatus: true,
           subscriptionPlan: true,
           paymentProvider: true,
@@ -204,6 +206,9 @@ export async function POST(request: NextRequest) {
       }
     }
 
+    const ensuredReferralCode =
+      finalUser.referralCode || (await ensureUserReferralCode(finalUser.id));
+
     // Clean user response object without secret fields
     const isPro = isActiveProAccount(finalUser);
     const safeUser = {
@@ -211,6 +216,7 @@ export async function POST(request: NextRequest) {
       username: finalUser.username || clean,
       displayName: finalUser.displayName || finalUser.username,
       avatar: finalUser.avatar || "P",
+      referralCode: ensuredReferralCode,
       email: finalUser.email,
       emailVerified: finalUser.emailVerified,
       twoFactorEnabled: Boolean(finalUser.twoFactorEnabled),

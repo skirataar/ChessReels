@@ -103,6 +103,7 @@ export interface UserAccount {
   targetElo?: number | null;
   streak?: number;
   bestStreak?: number;
+  referralCode?: string | null;
   lastSolvedDate?: string | null;
   streakFreezes?: number;
   perfectWeekCounter?: number;
@@ -548,6 +549,7 @@ export function PlayView({
   const [isAuthModalOpen, setIsAuthModalOpen] = useState<boolean>(false);
   const [isCalibratedModalOpen, setIsCalibratedModalOpen] = useState<boolean>(false);
   const [calibratedFinalElo, setCalibratedFinalElo] = useState<number>(800);
+  const [placementResults, setPlacementResults] = useState<boolean[]>([]);
   const [isStatsModalOpen, setIsStatsModalOpen] = useState<boolean>(false);
   const [oauthAlert, setOauthAlert] = useState<string | null>(null);
   const [incomingFriendRequestsCount, setIncomingFriendRequestsCount] = useState<number>(0);
@@ -1777,6 +1779,7 @@ export function PlayView({
         // 4. Handle completion
         if (nextPlacementState.isComplete && nextPlacementState.calibratedElo !== null) {
           setCalibratedFinalElo(nextPlacementState.calibratedElo);
+          setPlacementResults(nextPlacementState.history.map((h) => h.solved));
           if (userAccount) {
             setUserAccount((prev) =>
               prev
@@ -2959,11 +2962,22 @@ export function PlayView({
         }}
         calibratedElo={calibratedFinalElo}
         username={userAccount?.displayName || userAccount?.username || "Challenger"}
+        placementResults={
+          placementResults.length > 0
+            ? placementResults
+            : placementStateRef.current.history.map((h) => h.solved)
+        }
+        referralCode={userAccount?.referralCode}
       />
 
       <GuestConversionModal
         isOpen={isConversionModalOpen}
         calibratedElo={calibratedFinalElo || currentElo}
+        placementResults={
+          placementResults.length > 0
+            ? placementResults
+            : placementStateRef.current.history.map((h) => h.solved)
+        }
         onSaveRating={() => {
           setIsConversionModalOpen(false);
           setAuthModalTab("register");

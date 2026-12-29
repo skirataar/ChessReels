@@ -28,9 +28,12 @@ import {
   Loader2,
   SlidersHorizontal,
   Menu,
+  Share2,
+  UserPlus,
 } from "lucide-react";
 import { UserAvatar } from "@/components/UserAvatar";
 import { SettingsView } from "@/components/SettingsView";
+import { EloShareCard } from "@/components/EloShareCard";
 import { PuzzleCard, PuzzleData, PuzzleStatus } from "@/components/PuzzleCard";
 import { compressImageFile, persistAvatar } from "@/lib/avatarUpload";
 import { getTier } from "@/components/LeaderboardModal";
@@ -144,6 +147,12 @@ export function ProfileView({
   // 7-Day Activity data
   const [weeklyActivity, setWeeklyActivity] = useState<{ day: string; count: number; isToday: boolean }[]>([]);
   const [openingProgress, setOpeningProgress] = useState<OpeningProgressMap>({});
+  const [referralCode, setReferralCode] = useState<string | null>(
+    (propUserAccount as { referralCode?: string | null } | null)?.referralCode ?? null
+  );
+  const [referralCount, setReferralCount] = useState<number>(0);
+  const [inviteCopied, setInviteCopied] = useState<boolean>(false);
+  const [isShareCardModalOpen, setIsShareCardModalOpen] = useState<boolean>(false);
 
   const openingsMasteredCount = useMemo(
     () => getTotalMasteredOpeningsCount(openingProgress, OPENINGS),
@@ -329,19 +338,52 @@ export function ProfileView({
       }
     };
 
+    const fetchReferralInfo = () => {
+      try {
+        const rawAcc = window.localStorage.getItem("chess_reel_account");
+        const parsedAcc = rawAcc ? JSON.parse(rawAcc) : null;
+        const targetId =
+          parsedAcc?.id && !isGuestAccount(parsedAcc)
+            ? parsedAcc.id
+            : propUserAccount?.id;
+        if (!targetId || isGuestUserId(targetId)) return;
+
+        fetch(`/api/referrals?userId=${encodeURIComponent(targetId)}`, {
+          cache: "no-store",
+        })
+          .then((res) => (res.ok ? res.json() : null))
+          .then((data) => {
+            if (!data || data.guest) return;
+            if (typeof data.referralCode === "string") {
+              setReferralCode(data.referralCode);
+            }
+            if (typeof data.referralCount === "number") {
+              setReferralCount(data.referralCount);
+            }
+          })
+          .catch(() => {});
+      } catch {}
+    };
+
+    fetchReferralInfo();
+
     window.addEventListener("account-updated", syncLocalData);
+    window.addEventListener("account-updated", fetchReferralInfo);
     window.addEventListener("plan-updated", syncLocalData);
     window.addEventListener("bookmarks-updated", syncLocalData);
     window.addEventListener("target-elo-updated", syncLocalData);
     window.addEventListener("chessreels-user-stats-updated", syncLocalData);
     window.addEventListener("opening-progress-updated", handleOpeningProgressUpdate);
+    window.addEventListener("referrals-updated", fetchReferralInfo);
     return () => {
       window.removeEventListener("account-updated", syncLocalData);
+      window.removeEventListener("account-updated", fetchReferralInfo);
       window.removeEventListener("plan-updated", syncLocalData);
       window.removeEventListener("bookmarks-updated", syncLocalData);
       window.removeEventListener("target-elo-updated", syncLocalData);
       window.removeEventListener("chessreels-user-stats-updated", syncLocalData);
       window.removeEventListener("opening-progress-updated", handleOpeningProgressUpdate);
+      window.removeEventListener("referrals-updated", fetchReferralInfo);
     };
   }, [propUserAccount, propElo, propStreak]);
 
@@ -863,6 +905,82 @@ export function ProfileView({
               </div>
             </div>
 
+            {/* Invite Friends & ELO Share Card Strip */}
+            <div className="p-3.5 rounded-xl bg-[#12100e] border border-white/10 space-y-3">
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2 min-w-0">
+                  <div className="w-7 h-7 rounded-lg bg-[#c29b78]/12 border border-[#c29b78]/30 flex items-center justify-center text-[#c29b78] shrink-0">
+                    <UserPlus className="w-3.5 h-3.5" />
+                  </div>
+                  <div className="min-w-0">
+                    <span className="text-xs font-semibold text-zinc-100 block truncate">
+                      Invite Friends
+                    </span>
+                    <span className="text-[11px] font-mono tabular-nums text-zinc-400 block">
+                      {referralCount} {referralCount === 1 ? "friend" : "friends"} joined
+                    </span>
+                  </div>
+                </div>
+
+                <div className="flex items-center gap-1.5 shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      haptics.trigger("button");
+                      setIsShareCardModalOpen(true);
+                    }}
+                    className="h-8 px-2.5 rounded-lg bg-white/[0.05] hover:bg-white/[0.1] border border-white/10 text-[11px] font-medium text-zinc-200 inline-flex items-center gap-1.5 active:scale-[0.97] transition-all cursor-pointer"
+                  >
+                    <Share2 className="w-3.5 h-3.5 text-[#c29b78]" />
+                    <span>ELO Card</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      haptics.trigger("button");
+                      const inviteUrl = referralCode
+                        ? `https://doomchess.online/?ref=${encodeURIComponent(referralCode)}`
+                        : "https://doomchess.online";
+                      const inviteText = `Join me on DoomChess and beat my ${currentElo} Tactical ELO.`;
+
+                      if (typeof navigator !== "undefined" && navigator.share) {
+                        try {
+                          await navigator.share({
+                            title: "Join DoomChess",
+                            text: inviteText,
+                            url: inviteUrl,
+                          });
+                          return;
+                        } catch (err) {
+                          if ((err as Error)?.name === "AbortError") return;
+                        }
+                      }
+
+                      try {
+                        await navigator.clipboard.writeText(inviteUrl);
+                        setInviteCopied(true);
+                        window.setTimeout(() => setInviteCopied(false), 2000);
+                      } catch {}
+                    }}
+                    className="h-8 px-3 rounded-lg bg-[#c29b78]/15 hover:bg-[#c29b78]/25 border border-[#c29b78]/40 text-[#e6c5a3] text-[11px] font-semibold inline-flex items-center gap-1.5 active:scale-[0.97] transition-all cursor-pointer"
+                  >
+                    {inviteCopied ? (
+                      <>
+                        <Check className="w-3.5 h-3.5 text-emerald-400" />
+                        <span>Copied</span>
+                      </>
+                    ) : (
+                      <>
+                        <UserPlus className="w-3.5 h-3.5" />
+                        <span>Invite Friends</span>
+                      </>
+                    )}
+                  </button>
+                </div>
+              </div>
+            </div>
+
             {/* 7-Day Activity Chart */}
             <div className="p-3.5 rounded-xl bg-[#12100e] border border-white/10 space-y-3">
               <div className="flex items-center justify-between">
@@ -1243,6 +1361,42 @@ export function ProfileView({
                 </button>
               </div>
             </form>
+          </div>
+        </div>
+      )}
+
+      {/* ELO Share Card Modal */}
+      {isShareCardModalOpen && (
+        <div
+          className="fixed inset-0 z-[70] flex items-center justify-center p-4 bg-black/85 backdrop-blur-md animate-in fade-in duration-200"
+          role="dialog"
+          aria-modal="true"
+          onClick={() => setIsShareCardModalOpen(false)}
+        >
+          <div
+            className="w-full max-w-sm rounded-2xl bg-[#12100e] border border-white/10 p-5 shadow-2xl space-y-4 animate-in zoom-in-95 duration-200"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between">
+              <span className="text-xs font-semibold uppercase tracking-widest text-[#c29b78]">
+                Share Tactical ELO
+              </span>
+              <button
+                type="button"
+                onClick={() => setIsShareCardModalOpen(false)}
+                aria-label="Close share card"
+                className="w-8 h-8 rounded-full inline-flex items-center justify-center text-zinc-400 hover:text-white hover:bg-white/10 transition-colors cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <EloShareCard
+              mode="profile"
+              elo={currentElo}
+              username={account?.username}
+              referralCode={referralCode}
+            />
           </div>
         </div>
       )}

@@ -4,6 +4,7 @@ import { hashPassword, hashSecurityCode } from "@/lib/auth";
 import { sendSecurityOtpEmail } from "@/lib/mail";
 import { isGuestUserId } from "@/lib/guestAccount";
 import { isActiveProAccount } from "@/lib/tierTypes";
+import { ensureUserReferralCode } from "@/lib/referrals";
 
 export async function handleRegisterAccount(request: NextRequest) {
   try {
@@ -260,12 +261,16 @@ export async function handleRegisterAccount(request: NextRequest) {
       );
     }
 
+    const ensuredReferralCode =
+      user.referralCode || (await ensureUserReferralCode(user.id));
+
     const isPro = isActiveProAccount(user);
     const safeUser = {
       id: user.id,
       username: user.username,
       displayName: user.displayName,
       avatar: user.avatar,
+      referralCode: ensuredReferralCode,
       email: user.email,
       emailVerified: user.emailVerified,
       twoFactorEnabled: Boolean(user.twoFactorEnabled),

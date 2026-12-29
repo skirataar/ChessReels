@@ -3,6 +3,7 @@ import prisma, { withDbRetry, sanitizeDbError } from "@/lib/prisma";
 import { isGuestUserId } from "@/lib/guestAccount";
 import { isActiveProAccount } from "@/lib/tierTypes";
 import { handleRegisterAccount } from "@/lib/registerAccount";
+import { ensureUserReferralCode } from "@/lib/referrals";
 
 export async function POST(request: NextRequest) {
   return handleRegisterAccount(request);
@@ -54,6 +55,7 @@ export async function GET(request: NextRequest) {
           calibrationStep: true,
           plan: true,
           isPro: true,
+          referralCode: true,
           subscriptionStatus: true,
           subscriptionPlan: true,
           paymentProvider: true,
@@ -83,6 +85,8 @@ export async function GET(request: NextRequest) {
 
     const sessionCookie = request.cookies.get("chess_reel_session")?.value;
     const isSelf = Boolean(sessionCookie && (sessionCookie === user.id || sessionCookie.startsWith(user.id)));
+    const referralCode =
+      user.referralCode || (isSelf ? await ensureUserReferralCode(user.id) : null);
 
     const {
       email: _email,
@@ -97,6 +101,7 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({
       user: {
         ...safeUser,
+        referralCode,
         email: isSelf ? user.email : undefined,
         emailVerified: isSelf ? user.emailVerified : undefined,
         twoFactorEnabled: isSelf ? Boolean(user.twoFactorEnabled) : undefined,
@@ -235,6 +240,7 @@ export async function PATCH(request: NextRequest) {
         calibrationStep: true,
         plan: true,
         isPro: true,
+        referralCode: true,
         subscriptionStatus: true,
         subscriptionPlan: true,
         paymentProvider: true,
