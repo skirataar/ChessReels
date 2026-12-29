@@ -1768,7 +1768,7 @@ export function OpeningTrainer({ opening }: { opening: Opening }) {
           </div>
         )}
 
-        {/* Instant Completion Action Strip */}
+        {/* Sleek Minimalist Completion Bar */}
         <AnimatePresence mode="wait">
           {completionState === "advanced" && (
             <motion.div
@@ -1776,15 +1776,13 @@ export function OpeningTrainer({ opening }: { opening: Opening }) {
               initial={{ opacity: 0, y: 6 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -4 }}
-              transition={{ duration: 0.22, ease: IOS_EASE }}
-              className="mt-4 flex items-center justify-between gap-3 px-4 py-3 rounded-xl bg-[#12100e]/85 backdrop-blur-xl border border-[#c29b78]/30"
+              transition={IOS_SPRING}
+              className="mt-3 flex items-center justify-between gap-3 px-3.5 py-2 rounded-2xl bg-white/[0.04] backdrop-blur-xl border border-white/[0.08]"
             >
               <div className="flex items-center gap-2 min-w-0">
-                <CheckCircle2 className="w-4 h-4 text-[#c29b78] shrink-0" />
-                <span className="text-sm text-neutral-200 truncate">
-                  {activeRunStage === 0
-                    ? "Stage 1 complete — ready to recall"
-                    : "Stage 2 complete — ready for drill"}
+                <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
+                <span className="text-sm font-medium text-neutral-200 whitespace-nowrap">
+                  {activeRunStage === 0 ? "Learn Complete" : "Recall Complete"}
                 </span>
               </div>
               <button
@@ -1792,11 +1790,9 @@ export function OpeningTrainer({ opening }: { opening: Opening }) {
                 onClick={() =>
                   startLineRun(activeLine.moves, (activeRunStage + 1) as OpeningStage)
                 }
-                className="h-8 px-3.5 rounded-lg bg-[#c29b78] hover:bg-[#d4b08f] text-[#0a0908] text-xs font-bold inline-flex items-center gap-1 transition-colors shrink-0 cursor-pointer whitespace-nowrap"
+                className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-[#c29b78]/15 border border-[#c29b78]/40 text-[#e6c5a3] text-xs font-medium tracking-wide hover:bg-[#c29b78]/25 active:scale-[0.97] transition-all whitespace-nowrap shrink-0 cursor-pointer"
               >
-                <span>
-                  {activeRunStage === 0 ? "Continue to Stage 2/3" : "Continue to Stage 3/3"}
-                </span>
+                <span>{activeRunStage === 0 ? "Stage 2" : "Stage 3"}</span>
                 <ArrowRight className="w-3.5 h-3.5" />
               </button>
             </motion.div>
@@ -1808,20 +1804,21 @@ export function OpeningTrainer({ opening }: { opening: Opening }) {
               initial={{ opacity: 0, y: 6 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -4 }}
-              className="mt-4 flex items-center justify-between gap-3 px-4 py-3 rounded-xl bg-[#11100e]/90 border border-[#c29b78]/35"
+              transition={IOS_SPRING}
+              className="mt-3 flex items-center justify-between gap-3 px-3.5 py-2 rounded-2xl bg-white/[0.04] backdrop-blur-xl border border-white/[0.08]"
             >
               <div className="flex items-center gap-2 min-w-0">
                 <CheckCircle2 className="w-4 h-4 text-[#c29b78] shrink-0" />
-                <span className="text-sm text-neutral-200 truncate">
-                  Line mastered (3/3)
+                <span className="text-sm font-medium text-neutral-200 whitespace-nowrap">
+                  Line Mastered
                 </span>
               </div>
-              <div className="flex items-center gap-2 shrink-0">
+              <div className="flex items-center gap-1.5 shrink-0">
                 <button
                   type="button"
                   onClick={() => startLineRun(activeLine.moves, 3)}
-                  aria-label="Replay random drill"
-                  className="h-8 px-2.5 rounded-lg text-xs text-zinc-400 hover:text-[#f5f5f5] transition-colors cursor-pointer"
+                  aria-label="Replay pattern drill"
+                  className="w-8 h-8 rounded-full inline-flex items-center justify-center text-zinc-400 hover:text-[#f5f5f5] hover:bg-white/[0.06] active:scale-[0.97] transition-all cursor-pointer"
                 >
                   <RotateCcw className="w-3.5 h-3.5" />
                 </button>
@@ -1829,7 +1826,7 @@ export function OpeningTrainer({ opening }: { opening: Opening }) {
                   <button
                     type="button"
                     onClick={() => setSelectedLineIndex(nextLineIndex)}
-                    className="h-8 px-3.5 rounded-lg bg-[#c29b78] hover:bg-[#d4b08f] text-[#0a0908] text-xs font-bold inline-flex items-center gap-1 transition-colors cursor-pointer"
+                    className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-[#c29b78]/15 border border-[#c29b78]/40 text-[#e6c5a3] text-xs font-medium tracking-wide hover:bg-[#c29b78]/25 active:scale-[0.97] transition-all whitespace-nowrap cursor-pointer"
                   >
                     <span>Next Line</span>
                     <ArrowRight className="w-3.5 h-3.5" />
@@ -1837,7 +1834,7 @@ export function OpeningTrainer({ opening }: { opening: Opening }) {
                 ) : (
                   <Link
                     href="/openings"
-                    className="h-8 px-3.5 rounded-lg bg-[#c29b78] hover:bg-[#d4b08f] text-[#0a0908] text-xs font-bold inline-flex items-center gap-1 transition-colors"
+                    className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-[#c29b78]/15 border border-[#c29b78]/40 text-[#e6c5a3] text-xs font-medium tracking-wide hover:bg-[#c29b78]/25 active:scale-[0.97] transition-all whitespace-nowrap"
                   >
                     <span>Done</span>
                     <ArrowRight className="w-3.5 h-3.5" />
@@ -1853,27 +1850,24 @@ export function OpeningTrainer({ opening }: { opening: Opening }) {
               initial={{ opacity: 0, y: 6 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -4 }}
-              className={`mt-4 flex items-center justify-between gap-3 px-4 py-3 rounded-xl bg-[#11100e]/90 border ${
-                completionState === "recall-missed"
-                  ? "border-amber-400/30"
-                  : "border-[#c29b78]/30"
-              }`}
+              transition={IOS_SPRING}
+              className="mt-3 flex items-center justify-between gap-3 px-3.5 py-2 rounded-2xl bg-white/[0.04] backdrop-blur-xl border border-white/[0.08]"
             >
               <div className="flex items-center gap-2 min-w-0">
                 {completionState === "recall-missed" ? (
                   <AlertCircle className="w-4 h-4 text-amber-400 shrink-0" />
                 ) : (
-                  <CheckCircle2 className="w-4 h-4 text-[#c29b78] shrink-0" />
+                  <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
                 )}
-                <span className="text-sm text-neutral-200 truncate">
+                <span className="text-sm font-medium text-neutral-200 whitespace-nowrap">
                   {completionState === "recall-missed"
-                    ? "Mistake logged"
+                    ? "Mistake Logged"
                     : isRandomRecall
-                    ? "Clean recall"
-                    : "Clean pattern drill"}
+                    ? "Clean Recall"
+                    : "Drill Complete"}
                 </span>
               </div>
-              <div className="flex items-center gap-2 shrink-0">
+              <div className="flex items-center gap-1.5 shrink-0">
                 {isRandomRecall ? (
                   <button
                     type="button"
@@ -1889,10 +1883,10 @@ export function OpeningTrainer({ opening }: { opening: Opening }) {
                         setIsRecallSummaryOpen(true);
                       }
                     }}
-                    className="h-8 px-3.5 rounded-lg bg-[#c29b78] hover:bg-[#d4b08f] text-[#0a0908] text-xs font-bold inline-flex items-center gap-1 transition-colors cursor-pointer whitespace-nowrap"
+                    className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-[#c29b78]/15 border border-[#c29b78]/40 text-[#e6c5a3] text-xs font-medium tracking-wide hover:bg-[#c29b78]/25 active:scale-[0.97] transition-all whitespace-nowrap cursor-pointer"
                   >
                     <span>
-                      {recallRunIndex + 1 < recallRunTotal ? "Next Position" : "View Summary"}
+                      {recallRunIndex + 1 < recallRunTotal ? "Next" : "Summary"}
                     </span>
                     <ArrowRight className="w-3.5 h-3.5" />
                   </button>
@@ -1901,15 +1895,16 @@ export function OpeningTrainer({ opening }: { opening: Opening }) {
                     <button
                       type="button"
                       onClick={() => startLineRun(activeLine.moves, 3)}
-                      className="h-8 px-2.5 rounded-lg text-xs text-zinc-300 hover:text-[#f5f5f5] transition-colors cursor-pointer"
+                      aria-label="Replay pattern drill"
+                      className="w-8 h-8 rounded-full inline-flex items-center justify-center text-zinc-400 hover:text-[#f5f5f5] hover:bg-white/[0.06] active:scale-[0.97] transition-all cursor-pointer"
                     >
-                      Again
+                      <RotateCcw className="w-3.5 h-3.5" />
                     </button>
                     {nextLineIndex !== null && (
                       <button
                         type="button"
                         onClick={() => setSelectedLineIndex(nextLineIndex)}
-                        className="h-8 px-3.5 rounded-lg bg-[#c29b78] hover:bg-[#d4b08f] text-[#0a0908] text-xs font-bold inline-flex items-center gap-1 transition-colors cursor-pointer"
+                        className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-[#c29b78]/15 border border-[#c29b78]/40 text-[#e6c5a3] text-xs font-medium tracking-wide hover:bg-[#c29b78]/25 active:scale-[0.97] transition-all whitespace-nowrap cursor-pointer"
                       >
                         <span>Next Line</span>
                         <ArrowRight className="w-3.5 h-3.5" />
